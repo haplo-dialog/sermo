@@ -21,6 +21,7 @@
 #include "stack.h"
 #include "widget_window.h"
 #include "sermo_icon_theme.h"
+#include "sermo_icone.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -43,20 +44,28 @@ GtkWidget *widget_window_create(AttributeSet *Attr, tag_attr *attr, gint Type)
      * l'autre canvas, irrécupérables en EFL. */
     Evas_Object *win = efl_main_win_get();
     elm_win_title_set(win, title);
-    /* Icone de fenetre = icone d'appli du port (efl1sermo/efl1dialog) */
+    /* Icône de fenêtre : le logo porté par le binaire (sermo_icone.h), le même
+     * que le paquet soit installé ou non. Jusqu'au 2026-12-27 elle était
+     * cherchée dans le thème d'icônes sous « efl1sermo » puis « efl1dialog » :
+     * une vieille icône de ce nom, restée sur le poste, passait devant le logo. */
     {
-        char *ip = sermo_icon_lookup("efl1sermo", 32);
-        if (!ip) ip = sermo_icon_lookup("efl1dialog", 32);
-        if (ip) {
-            Evas_Object *ic = evas_object_image_add(evas_object_evas_get(win));
-            evas_object_image_file_set(ic, ip, NULL);
-            evas_object_image_size_get(ic, NULL, NULL);
-            int iw = 0, ih = 0; evas_object_image_size_get(ic, &iw, &ih);
-            if (iw > 0) { evas_object_image_fill_set(ic, 0, 0, iw, ih);
-                          elm_win_icon_object_set(win, ic); }
-            else evas_object_del(ic);
-            free(ip);
+        enum { N = SERMO_ICONE_COTE * SERMO_ICONE_COTE };
+        static unsigned int argb[N];      /* alpha-rouge-vert-bleu prémultiplié, comme Evas l'attend */
+        Evas_Object *ic = evas_object_image_add(evas_object_evas_get(win));
+        int i;
+
+        for (i = 0; i < N; i++) {
+            const unsigned char *p = SERMO_ICONE_RVBA + 4 * i;
+            unsigned int a = p[3];
+
+            argb[i] = (a << 24) | ((p[0] * a / 255) << 16) | ((p[1] * a / 255) << 8) | (p[2] * a / 255);
         }
+        evas_object_image_colorspace_set(ic, EVAS_COLORSPACE_ARGB8888);
+        evas_object_image_alpha_set(ic, EINA_TRUE);
+        evas_object_image_size_set(ic, SERMO_ICONE_COTE, SERMO_ICONE_COTE);
+        evas_object_image_data_copy_set(ic, argb);
+        evas_object_image_fill_set(ic, 0, 0, SERMO_ICONE_COTE, SERMO_ICONE_COTE);
+        elm_win_icon_object_set(win, ic);
     }
 
     /* Stocker la fenêtre principale pour les widgets enfants */

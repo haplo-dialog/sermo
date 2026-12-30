@@ -119,7 +119,12 @@ m=[{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"20
    appel(11,"sermo_examples",{"task":"formulaire de contact","limit":1}),
    appel(12,"sermo_vote",{"example":"../../etc","helpful":True}),
    appel(13,"sermo_check",{"xml":5}),
-   appel(14,"sermo_examples",{"task":"fail2ban","limit":1})]
+   appel(14,"sermo_examples",{"task":"fail2ban","limit":1}),
+   appel(15,"sermo_examples",{"task":"jauge en arc avec seuils","limit":1}),
+   appel(16,"sermo_check",{"xml":'<window><vbox><levelbar render="camembert"><variable>J</variable></levelbar><entry render="gauge"><variable>E</variable></entry></vbox></window>'}),
+   appel(17,"sermo_check",{"xml":'<window><vbox><levelbar render="gauge"><variable>J</variable></levelbar><hbox render="ring"><levelbar><variable>K</variable></levelbar></hbox></vbox></window>'}),
+   appel(18,"sermo_examples",{"task":"courbe de tendance","limit":1}),
+   appel(19,"sermo_examples",{"task":"anneau répartition","limit":1})]
 for x in m: print(json.dumps(x))
 print('{pas du json')
 print('[1,2]')
@@ -164,6 +169,18 @@ if not r.get(13,{}).get('isError'): err.append("sermo_check accepte un 'xml' qui
 # fichier qui contient le mot passe devant ses voisins (2.8.1 : ordre alphabétique).
 if "fail2ban" not in texte(14).split("\n",1)[0]:
     err.append("sermo_examples classe par sujet, pas par fichier (« fail2ban » ne sort pas en tête)")
+# Les rendus des jauges (3.4.0) se trouvent en mots courants, pas seulement par
+# le nom de l'attribut : jusqu'au 2026-12-28, « jauge en arc avec seuils »
+# ramenait des dialogues d'archives (« arc » dans « archives »).
+if "jauges/jauge-arc-seuils.xml" not in texte(15).split("\n",1)[0]:
+    err.append("sermo_examples ne met pas jauges/jauge-arc-seuils.xml en tête pour « jauge en arc avec seuils »")
+if "jauges/jauge-courbe-tendance.xml" not in texte(18).split("\n",1)[0]: err.append("sermo_examples ne trouve pas la courbe (« courbe de tendance »)")
+if "jauges/jauges-anneau-parts.xml" not in texte(19).split("\n",1)[0]: err.append("sermo_examples ne trouve pas l'anneau (« anneau répartition »)")
+# sermo_check prévient d'une valeur de render inconnue, ou posée sur une balise
+# qui ne la lit pas ; le XML reste accepté (sermo l'analyse et dessine sans rendu).
+if r.get(16,{}).get('isError') or 'AVERTISSEMENT' not in texte(16) or 'camembert' not in texte(16) or '<entry>' not in texte(16):
+    err.append("sermo_check ne prévient pas d'un render inconnu ou mal placé")
+if r.get(17,{}).get('isError') or 'AVERTISSEMENT' in texte(17): err.append("sermo_check prévient à tort pour render=gauge et render=ring")
 if sans_id!=[-32700,-32600]: err.append(f"JSON illisible / tableau : codes {sans_id}")
 print('\n'.join(err) if err else 'OK')
 PY

@@ -331,13 +331,26 @@ def paragraphe(nom, fichier, commun=None):
         t = open(f'{R}/{fichier}', encoding='utf-8', errors='replace').read().strip('\n').split('\n')
     corps = [(' ' + l.rstrip()) if l.strip() else ' .' for l in t]
     return 'License: ' + nom + '\n' + '\n'.join(corps) + '\n'
+# Le texte complet de l'OFL 1.1 n'est plus recopié : base-files le fournit
+# (/usr/share/common-licenses/OFL-1.1), et lintian 2.145.0 fait de la recopie une
+# erreur (copyright-file-contains-full-ofl-license). Les fichiers de licence de
+# l'amont restent entiers dans les sources.
+OFL_RENVOI = """ This Font Software is licensed under the SIL Open Font License, Version 1.1.
+ .
+ On Debian systems, the complete text of the SIL Open Font License version 1.1
+ can be found in "/usr/share/common-licenses/OFL-1.1".
+"""
 for nom, fichier in LICENCES_LVGL:
+    if nom == 'OFL-1.1-LiberationSans':
+        # la notice propre à la police (noms réservés), puis le renvoi
+        sortie.append(paragraphe(nom, (fichier, 1, 4, '')).replace('\t', '    ').rstrip('\n') + '\n .\n' + OFL_RENVOI)
+        continue
     sortie.append(paragraphe(nom, fichier))
 LIB = LVL + 'thorvg/'
 sortie.append(paragraphe('BSD-2-clause-efl', (LIB + 'tvgSvgLoader.cpp', 27, 51, ' * ')))
 sortie.append(paragraphe('BSD-3-clause-heimdal', (MAV + 'mavlink_sha256.h', 15, 40, ' * ')))
 sortie.append(paragraphe('BSD-3-clause-msinttypes', (LIB + 'rapidjson/msinttypes/stdint.h', 6, 29, '// ')))
-sortie.append(paragraphe('OFL-1.1', (LVL + 'freetype/LiberationSans-LICENSE.txt', 12, 10000, '')))
+sortie.append('License: OFL-1.1\n' + OFL_RENVOI)
 sortie.append(paragraphe('LGPL-3 with MAVLink exception', (MAV + 'COPYING.generateur', 1, 32, '')).rstrip('\n') + """
  .
  On Debian systems, the complete text of the GNU Lesser General Public License

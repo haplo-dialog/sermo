@@ -172,7 +172,8 @@ construisent avec `bash packaging/construire-paquets.sh`, dans une Debian testin
 vierge : `sermo-core-dev`, les 10 paquets de ports `sermo-backend-*` (dont
 `sermo-backend-lvgl-leger`), `sermo-doc`, `sermo-gtkdialog`, quatre paquets de
 transition depuis la 1.x, huit programmes d'aide (`sermo-source-*`,
-`sermo-cible-*`) et les deux serveurs MCP, soit **27 paquets** en 3.1.0 (voir
+`sermo-cible-*`), les deux serveurs MCP et, depuis la 3.4.0, le module de
+rendus `libsermo-rendus1`, soit **28 paquets** en 3.4.0 (voir
 `PACKAGING.md`).
 
 ---
@@ -224,6 +225,9 @@ Autres garde-fous :
   permet, pour un dialogue de confiance.
 - **`SERMO_NO_FILES`** (3.3.0) ferme les fichiers nommés par le XML
   (`<input file>`, `save:`, la condition `file_is_true()`).
+- **`SERMO_NO_METRON=1`** (3.4.0) : les rendus facultatifs des jauges
+  (`render="gauge"`, `"trend"`, `"ring"`, `"shape"`) ne sont pas dessinés ; les
+  barres ordinaires les remplacent, et les valeurs rendues sont les mêmes.
 - **Noms réservés** (3.3.0) : une variable de widget nommée `SERMO_*`,
   `HAPLO_*`, `LD_*`, `PATH`, `IFS`, `ENV`, `BASH_ENV`, `SHELLOPTS` ou `PS4`
   n'est pas posée dans l'environnement des commandes : un dialogue ne peut pas

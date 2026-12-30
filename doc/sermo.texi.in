@@ -142,11 +142,30 @@ chaque publication, avec le fichier @file{SHA256SUMS} et sa signature
 @file{SHA256SUMS.asc}. On télécharge, on vérifie, puis on installe le fichier :
 
 @example
-gpg --verify SHA256SUMS.asc SHA256SUMS
-sha256sum --ignore-missing -c SHA256SUMS
-sudo apt install ./sermo-backend-gtk3_*_amd64.deb    # GTK 3
-sudo apt install ./sermo-backend-fltk1_*_amd64.deb   # FLTK, sans GTK ni Qt
+(
+set -eu
+V=@PACKAGE_VERSION@
+U=https://gitlab.com/api/v4/projects/85674825/packages/generic/sermo/$V
+E=66C7F4AD7A58A037967F833937999F997570F1ED
+P="sermo-backend-gtk3_$V-1_amd64.deb"
+D=$(mktemp -d); chmod 755 "$D"; cd "$D"
+for f in $P SHA256SUMS SHA256SUMS.asc; do curl -fLO "$U/$f"; done
+curl -fLO https://haplo-dialog.fr/cle-haplo-dialog.asc
+export GNUPGHOME="$D/cles"; mkdir -m 700 "$GNUPGHOME"
+gpg --quiet --import cle-haplo-dialog.asc
+gpg --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS 2>/dev/null \
+    | grep -q "^\[GNUPG:\] VALIDSIG .* $E\$" || @{ echo "signature refusée : rien n'est installé" >&2; exit 1; @}
+for f in $P; do
+    grep -x "[0-9a-f]\@{64\@}  $f" SHA256SUMS | sha256sum -c - || @{ echo "$f : somme absente ou fausse : rien n'est installé" >&2; exit 1; @}
+done
+sudo apt install $(printf ' ./%s' $P)
+)
 @end example
+
+Le bloc s'arrête à la première vérification manquée : @command{apt} n'est appelé
+que si la signature vient de la clé attendue (ligne @code{E=}) et si chaque paquet
+a sa somme dans la liste signée. La ligne @code{P=} dit quoi installer ; pour FLTK,
+sans GTK ni Qt : @code{P="sermo-backend-fltk1_$V-1_amd64.deb"}.
 
 Les sommes sont signées, pas chaque @file{.deb}. Téléchargement, clé et
 empreinte : @url{https://gitlab.com/haplo-dialog/sermo}.
@@ -421,6 +440,12 @@ ni n'écrit aucun fichier nommé par le XML (@code{<input file>}, @code{save:}
 vers un @code{<output file>}, la condition @code{file()}). Les images ne sont
 pas concernées. Avec @code{SERMO_ALLOWED_CMDS}, qui ferme les commandes, elle
 permet d'afficher un XML qu'on n'a pas écrit.
+@item
+@code{SERMO_NO_METRON=1} : les rendus facultatifs des jauges (attribut
+@code{render}, depuis la 3.4.0) ne sont pas dessinés ; les barres ordinaires
+les remplacent. Les valeurs rendues par le dialogue sont les mêmes dans les
+deux cas. Sans cette variable, les rendus ne sont dessinés que si le paquet
+facultatif @code{libsermo-rendus1} est installé.
 @item
 Les valeurs exportées échappent @code{\}, @code{"}, @code{$} et l'accent grave,
 pour que @code{eval "$(sermo @dots{})"} ne réexécute pas une saisie.

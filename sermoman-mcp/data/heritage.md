@@ -88,10 +88,11 @@ Le cœur se construit en trois formes, depuis une source largement unifiée :
 - **`SERMOCORE_GTK4`** — fichiers cœur réécrits pour gtk4 (GTK 4 a retiré
   `gtk_main`, `gtk_socket` et l'ancien modèle d'évènements).
 
-### Packaging — 27 paquets .deb (3.1.0)
+### Packaging — 28 paquets .deb (3.4.0)
 
-Le dossier `debian/` (debhelper) produit, en 3.1.0, **27 paquets .deb** (compte
-de `debian/control`, mesuré le 2026-10-18), dont 20 « Architecture: any ».
+Le dossier `debian/` (debhelper) produit, en 3.4.0, **28 paquets .deb** (compte
+de `debian/control`, mesuré le 2026-12-28), dont 21 « Architecture: any » ; le
+vingt-huitième, `libsermo-rendus1`, est le module des rendus facultatifs.
 Leurs dépendances sont **disjointes** (calculées par `dh_shlibdeps`) ;
 `packaging/construire-paquets.sh` les construit et les éprouve dans une Debian
 testing vierge. En 2.7.x, il y en avait 16.
@@ -132,8 +133,19 @@ backend installé s'y enregistre, l'utilisateur choisit le défaut.
 
 ## 2. Historique des versions
 
-### 2.7.3 → 3.3.0, en bref (d'après CHANGELOG.md)
+### 2.7.3 → 3.4.0, en bref (d'après CHANGELOG.md)
 
+- **3.4.0** (2026-12-30) — rendus facultatifs des jauges, par un paquet
+  facultatif : `render="gauge"` (arc à seuils) et `render="trend"` (courbe) sur
+  `<levelbar>`, `render="ring"` et `render="shape"` sur une boîte de jauges ;
+  sans ce paquet, les barres et les mêmes valeurs ; paquet nouveau
+  `libsermo-rendus1`. Nombres : le tampon des échelles et du compteur passe de
+  32 à 512 octets (correction prise à gtkdialog3, de László Pere), `save` écrit
+  avec un point. Logo de fenêtre incorporé. ncurses : la sortie d'erreur ne
+  brouille plus l'écran. Échelles : efl1 lit `range-min` et `range-max`, qt6 et
+  sdl3 tiennent les grandes étendues ; une jauge rend sa valeur même hors de
+  son étendue (efl1) et son arc suit une étendue négative (gtk3, gtk4).
+  103 cas de comportement.
 - **3.3.0** (2026-11-18) — audit complet ; les sept ports sans GTK
   rejoignent gtk3 : `launch:` et `closewindow:`, `save:` et `append:`,
   `activate:` sur un bouton, l'action des listes déroulantes, les attributs
@@ -299,6 +311,14 @@ Déjà acquis :
 
 ## 4. Bilan de santé et TODO
 
+### État en 3.4.0 (compté le 2026-12-28)
+
+- **Neuf ports**, inchangés.
+- **28 paquets** dans `debian/control`, dont 21 « Architecture: any ».
+- **103 cas de comportement**, à parité sur les neuf ports.
+- `ci/bancs.sh` complet, sanitizers compris : 403 bancs, 0 échec ; ASan + UBSan sur le
+  comportement des neuf ports : aucun défaut. Détail dans `BILAN_SANTE.md`.
+
 ### État en 3.1.0 (compté le 2026-10-18)
 
 - **Neuf ports** : gtk3 (étalon), gtk4, qt6, fltk1, efl1, sdl3, lvgl, ncurses,
@@ -419,7 +439,7 @@ la lignée sermo.
 - **MINEUR** — nouvelles capacités rétro-compatibles (widget, action, backend).
 - **CORRECTIF** — corrections sans changement d'interface.
 
-**Version courante : `3.3.0` ; la première version 2.x publiée a été la `2.7.3`.** La ligne 2.x s'est
+**Version courante : `3.4.0` ; la première version 2.x publiée a été la `2.7.3`.** La ligne 2.x s'est
 ouverte sur `2.0.0`, première édition modulaire, restée interne, dont le bump MAJEUR reflétait le changement du contrat de frontière cœur↔backend
 (`sermo_backend.h`, ponts `sermo_be_*`) ; le langage XML, lui, reste
 rétro-compatible avec gtkdialog / sermo 1.x.
@@ -428,7 +448,7 @@ Le cœur (`libsermocore`) et les backends **partagent le numéro de version** ta
 qu'ils sont livrés ensemble. Le contrat de frontière `sermo_backend.h` est le
 point de compatibilité : un changement incompatible impose un bump MAJEUR, car un
 backend ancien ne se lierait plus au cœur. `sermocore.pc` porte la version
-(`Version: 3.3.0`) ; un backend peut exiger une version minimale du cœur via
+(`Version: 3.4.0`) ; un backend peut exiger une version minimale du cœur via
 `pkg_check_modules(SERMOCORE REQUIRED sermocore>=X.Y)`.
 
 **Compatibilité des scripts.** Les scripts XML écrits pour gtkdialog / sermo

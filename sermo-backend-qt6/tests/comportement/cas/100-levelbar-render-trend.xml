@@ -1,0 +1,7 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- DESC: render="trend" sur une <levelbar>, avec trend-points et des seuils, ne change que le dessin : la valeur rendue est la derniere, comme pour la jauge ordinaire, sur les neuf ports, que la bibliotheque de rendu soit la ou non (le dessin et le redessin apres refresh sont dans tests/garde_courbe_metron.sh) -->
+<window><vbox>
+<levelbar range-min="0" range-max="100" render="trend" trend-points="5" threshold-low="30" threshold-high="80"><variable>TA</variable><default>25</default></levelbar>
+<levelbar range-min="0" range-max="100"><variable>TB</variable><default>25</default></levelbar>
+<levelbar range-min="0" range-max="10" render="trend"><variable>TC</variable><input>sh donnees/compteur.sh</input></levelbar>
+<timer visible="false"><variable>_T</variable><action>refresh:TC</action><action>refresh:TC</action><action>exit:fin</action></timer></vbox></window>

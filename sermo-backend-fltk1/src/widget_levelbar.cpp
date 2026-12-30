@@ -23,6 +23,7 @@
 #include "widgets.h"
 #include "tag_attributes.h"
 #include "widget_levelbar.h"
+#include "widget_metron.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -49,7 +50,14 @@ GtkWidget *widget_levelbar_create(AttributeSet *Attr, tag_attr *attr, gint Type)
         if ((v = get_tag_attribute(attr, "range-max")))      rmax = (float)g_ascii_strtod(v, NULL);
     }
 
-    Fl_Progress *lb = new Fl_Progress(0, 0, w, h, nullptr);
+    /* render="gauge" ou "trend" : la jauge demande alors une autre place
+     * (widget_metron.h). Sans rendu possible, w et h ne bougent pas. */
+    SermoNiveau *lb = new SermoNiveau(0, 0, w, h);
+    {
+        int rw = w, rh = h;
+        lb->rendu_lire(attr, &rw, &rh);
+        if (rw != w || rh != h) lb->size(rw, rh);
+    }
     lb->minimum(rmin);
     lb->maximum(rmax);
     lb->value(rmin);
@@ -97,6 +105,8 @@ void widget_levelbar_clear(variable *var)
     if (!var || !var->Widget) return;
     Fl_Progress *lb = (Fl_Progress *)var->Widget;
     lb->value(lb->minimum());
+    lb->redraw();
+    sermo_flex_jauge_changee(lb);
 }
 
 /* « refresh » rejoue l'<input>, comme l'étalon gtk3sermo. Jusqu'au 2026-10-13
@@ -108,7 +118,11 @@ void widget_levelbar_refresh(variable *var)
     Fl_Progress *lb = (Fl_Progress *)var->Widget;
     gchar *itext = widget_input_text(var->Attributes);
     if (itext) { lb->value((float)g_ascii_strtod(g_strchomp(itext), NULL)); g_free(itext); }
+    /* render="trend" : un point par refresh, même si la valeur n'a pas changé. */
+    SermoNiveau *niveau = dynamic_cast<SermoNiveau *>(lb);
+    if (niveau) niveau->point();
     lb->redraw();
+    sermo_flex_jauge_changee(lb);
 }
 
 void widget_levelbar_fileselect(variable *var, const char *n, const char *v) {}

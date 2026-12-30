@@ -23,6 +23,7 @@
 #include "gtkdialog.h"
 #include "attributes.h"
 #include "automaton.h"
+#include "widget_metron.h"
 #include "widgets.h"
 #include "tag_attributes.h"
 #include "stack.h"
@@ -81,7 +82,8 @@ static Fl_Pack *fltk_pack_create(AttributeSet *Attr, tag_attr *attr,
  * La répartition elle-même est faite par SermoFlex (widgets.cpp). */
 GtkWidget *widget_vbox_create(AttributeSet *Attr, tag_attr *attr, gint Type)
 {
-    SermoFlex *flex = new SermoFlex(0, 0, 800, 600, Fl_Flex::COLUMN);
+    /* render="ring" ou "shape" : widget_metron.h */
+    SermoFlex *flex = sermo_flex_creer(0, 0, 800, 600, Fl_Flex::COLUMN, attr);
     flex->end();
     int spacing = 4;
     if (attr) {
@@ -128,6 +130,7 @@ GtkWidget *widget_vbox_create(AttributeSet *Attr, tag_attr *attr, gint Type)
         flex->natural_w(natw + 4);
         flex->size(wreq, total);
     }
+    sermo_flex_installer(flex);
     return (GtkWidget *)flex;
 }
 

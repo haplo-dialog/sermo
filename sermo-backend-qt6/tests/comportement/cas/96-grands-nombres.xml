@@ -1,0 +1,6 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- DESC: un grand nombre sort en entier d un compteur : 2 puissance 200 (61 chiffres) avec ses decimales, et quinze decimales derriere dix-sept chiffres (le tampon d ecriture faisait 32 ou 64 octets et coupait la fin sans prevenir) ; les echelles sont dans tests/garde_nombres_gtk.sh -->
+<window><vbox>
+<spinbutton range-min="0" range-max="1e70" digits="2"><variable>SG</variable><default>1606938044258990275541962092341162602522202993782792835301376</default></spinbutton>
+<spinbutton range-min="0" range-max="1e18" digits="15"><variable>SD</variable><default>12345678901234568</default></spinbutton>
+<timer visible="false"><variable>_T</variable><action>exit:fin</action></timer></vbox></window>

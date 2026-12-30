@@ -1,0 +1,18 @@
+<!-- Courbe des dernières valeurs (tendance, historique) : render="trend" sur
+     <levelbar>. Un point par « refresh » : il faut un <input> qui donne la
+     valeur et un <timer> qui la relit. trend-points = nombre de points gardés.
+     Demande le paquet facultatif libsermo-rendus1 ; sans lui, la barre ordinaire. -->
+<window title="Courbe de tendance" width-request="460">
+  <vbox spacing="8">
+    <text><label>Charge de la machine, une mesure par seconde :</label></text>
+    <levelbar render="trend" trend-points="60" range-min="0" range-max="8" threshold-high="4">
+      <variable>CHARGE</variable>
+      <input>cut -d' ' -f1 /proc/loadavg</input>
+    </levelbar>
+    <timer interval="1" visible="false">
+      <variable>TOUR</variable>
+      <action>refresh:CHARGE</action>
+    </timer>
+    <button ok></button>
+  </vbox>
+</window>

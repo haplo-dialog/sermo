@@ -50,7 +50,7 @@ banc() {  # banc <nom> <commande…> : journal complet, une ligne de verdict
     local nom="$1"; shift
     local journal="$J/$(printf '%s' "$nom" | LC_ALL=C.UTF-8 iconv -f UTF-8 -t ASCII//TRANSLIT | tr -c 'A-Za-z0-9.-' '_').log"
     # BANC_DELAI=<s> devant l'appel : un délai propre à ce banc (le banc des
-    # scripts joue 187 dialogues sur neuf ports, plus de 30 minutes).
+    # scripts joue 194 dialogues sur neuf ports, plus de 30 minutes).
     local delai="${BANC_DELAI:-$DELAI}"
     timeout --kill-after=10 "$delai" "$@" > "$journal" 2>&1
     local rc=$?
@@ -83,13 +83,14 @@ echo "Ports : ${PORTS[*]} · langue : ${LC_ALL:-${LANG:-C}} · délai par banc :
 echo "── Sources et cœur"
 banc "tests unitaires du cœur" bash tests/run_unit_tests.sh
 banc "version unique" bash tests/garde_version.sh
+banc "bloc d'installation (apt jamais après un contrôle manqué)" bash tests/garde_bloc_installer.sh
 banc "sommes des recettes" sh tests/garde_recettes_sommes.sh "$RACINE"
 banc "liens de langue" bash tests/garde_liens_langue.sh
 for d in libsermocore contract tests examples sermo-backend-* sermo-source; do
     banc "spdx $d" bash tests/garde_spdx.sh "$d"
 done
 banc "licences des scripts (en-têtes ↔ debian/copyright)" bash tests/garde_spdx_scripts.sh
-for d in libsermocore/src libsermocore/src-gtk4 libsermocore/include contract sermo-backend-*/src sermo-source sermoia-mcp/src; do
+for d in libsermocore/src libsermocore/src-gtk4 libsermocore/include libsermocore/rendus libsermocore/rendus/metron contract sermo-backend-*/src sermo-source sermoia-mcp/src; do
     banc "fonctions interdites $d" bash tests/garde_fonctions_interdites.sh "$d"
 done
 for p in gtk3 gtk4; do
@@ -210,9 +211,22 @@ for p in "${PORTS[@]}"; do
     # Fenêtres homonymes : la seconde rangée sous NOM__W<id>, avec son
     # <default> et son <input>, sur les neuf ports.
     banc "$p fenêtres homonymes" sh tests/garde_fenetres_homonymes.sh "$b"
+    # <calendar day= month= year=> : la même date quel que soit le jour du lancement
+    # (le cas 91 seul ne le mesure qu'à la date du banc).
+    banc "$p calendrier, sept jours de lancement" bash tests/garde_calendrier_jour.sh "$b"
     case "$p" in gtk3|gtk4) banc "$p append vers edit" bash tests/garde_append_edit.sh "$b" ;; esac
     case "$p" in gtk3|gtk4) banc "$p pixmap à sa taille" bash tests/garde_pixmap_taille.sh "$b" ;; esac
     case "$p" in gtk3|gtk4) banc "$p table : refresh et save" bash tests/garde_table_refresh_save.sh "$b" ;; esac
+    case "$p" in gtk3|gtk4) banc "$p nombres : entiers, et save relu" bash tests/garde_nombres_gtk.sh "$b" ;; esac
+    # La bibliothèque de rendu, construite avec le port et cherchée dans le dossier privé.
+    case "$p" in gtk3|gtk4) banc "$p bibliothèque de rendu (construite, deux lieux et eux seuls)" bash tests/garde_metron_bibliotheque.sh "$b" ;; esac
+    case "$p" in gtk3|gtk4|fltk1|qt6|efl1|sdl3|lvgl) banc "$p jauge en arc (render=gauge)" bash tests/garde_jauge_metron.sh "$b" ;; esac
+    case "$p" in gtk3|gtk4|fltk1|qt6|efl1|sdl3|lvgl) banc "$p jauge en arc, étendue sous zéro" bash tests/garde_jauge_etendue.sh "$b" ;; esac
+    case "$p" in gtk3|gtk4|fltk1|qt6|efl1|sdl3|lvgl) banc "$p jauges en anneau (render=ring)" bash tests/garde_anneau_metron.sh "$b" ;; esac
+    case "$p" in gtk3|gtk4|fltk1|qt6|efl1|sdl3|lvgl) banc "$p jauges en forme libre (render=shape)" bash tests/garde_forme_metron.sh "$b" ;; esac
+    case "$p" in qt6|fltk1|efl1|sdl3|lvgl) banc "$p logo sur la fenêtre" bash tests/garde_icone_fenetre.sh "$b" ;; esac
+    case "$p" in html) banc "$p rendus dans la page (module à la demande)" bash tests/garde_rendus_html.sh "$b" ;; esac
+    case "$p" in gtk3|gtk4|fltk1|qt6|efl1|sdl3|lvgl) banc "$p courbe des dernières valeurs (render=trend)" bash tests/garde_courbe_metron.sh "$b" ;; esac
     banc "$p minuterie à intervalle nul" bash tests/garde_minuterie_intervalle.sh "$b"
     banc "$p sortie : variables seules" bash tests/garde_sortie_variables_seules.sh "$b"
     # Grand dialogue : efl1 et lvgl sont hors de la mesure « champs » (c'est
@@ -224,12 +238,15 @@ for p in "${PORTS[@]}"; do
         banc "$p mot de passe" bash tests/garde_ncurses_mot_de_passe.sh "$b"
         banc "$p sortie capturée" bash tests/garde_ncurses_sortie_capturee.sh "$b"
         banc "$p sortie au terminal" bash tests/garde_ncurses_sortie_terminal.sh "$b"
+        banc "$p erreurs hors de l'écran" bash tests/garde_ncurses_erreurs.sh "$b"
     elif [ "$p" = html ]; then
         # Ni clic ni fenêtre à détecter (xdotool) : seule la sortie compte.
         banc "$p échappement" bash tests/garde_echappement_sortie.sh "$b"
         banc "$p valeurs de la page" bash tests/garde_html_valeurs_page.sh "$b"
         banc "$p antislash dans un attribut" bash tests/garde_lexer_antislash.sh "$b"
         banc "$p mode serve (variables du dialogue seulement)" bash tests/garde_html_serve.sh "$b"
+        # Le lanceur lui-même : un programme qui affiche tout puis sort en erreur est refusé.
+        banc "lanceur de comportement (sorties en erreur)" bash tests/garde_lanceur_comportement.sh "$b"
     else
         banc "$p échappement" bash tests/garde_echappement_sortie.sh "$b"
         banc "$p clic widgets" bash tests/garde_clic_widgets.sh "$b"
@@ -244,6 +261,7 @@ else
     banc "comportement (tous les ports)" bash tests/comportement/run_all.sh
 fi
 banc "sermoman-mcp : protocole" bash sermoman-mcp/tests/verifie-protocole.sh
+banc "sermoman-mcp : chaque exemple par son nom" bash sermoman-mcp/tests/verifie-exemple-par-nom.sh
 banc "sermoman-mcp : vérité" env SERMO_SRC="$RACINE" bash sermoman-mcp/tests/verifie-verite.sh
 banc "sermoman-mcp : exemples" env SERMO_SRC="$RACINE" SERMO_PORTS_REQUIS="${PORTS[*]/%/sermo}" bash sermoman-mcp/tests/verifie-exemples.sh
 # gtk3 est toujours joué : c'est l'étalon auquel les valeurs se comparent

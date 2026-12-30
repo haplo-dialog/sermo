@@ -56,7 +56,7 @@ gchar *widget_spinbutton_envvar_construct(GtkWidget *w)
     /* Règle de l'étalon : « %.Nf » avec N = digits. Ce port rendait « %g »,
      * qui ignore digits (4.25 restait « 4.25 » même avec digits="0", là où
      * l'étalon rend « 4 »). g_ascii_formatd : la locale ne décide pas. */
-    char buf[64], format[8];
+    char buf[512], format[8];
     int d = n->state.spin.digits;
     if (d < 0 || d > 15) snprintf(format, sizeof(format), "%%f");
     else                 snprintf(format, sizeof(format), "%%.%df", d);

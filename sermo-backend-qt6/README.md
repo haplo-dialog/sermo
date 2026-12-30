@@ -18,7 +18,7 @@ Backend **Qt 6** de sermo. Binaire : `qt6sermo`. Langage : **C++**.
   cmake -S . -B _build && make -C _build      # → _build/qt6sermo
   ```
 - **Corpus partagé** : les cas de comportement (`tests/comportement/cas/`,
-  95 cas) vivent ici et servent **tous** les backends ; les lanceurs sont à la
+  103 cas) vivent ici et servent **tous** les backends ; les lanceurs sont à la
   racine (`bash ../tests/comportement/run.sh <binaire>`,
   `../tests/run_examples.sh`).
 

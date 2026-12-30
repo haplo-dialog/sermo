@@ -1,0 +1,28 @@
+<!-- Script : examples/metiers/13-supervision/1-etat-machine.sh (dialogue principal) -->
+<window title="État de la machine" default-width="620">
+  <vbox>
+    <text><label>serveur-demo — en % ; l'arc change de teinte au-dessus du seuil</label></text>
+    <hbox>
+      <frame label="Charge (par cœur)">
+        <levelbar render="gauge" range-min="0" range-max="100" threshold-high="80"><variable>CHARGE</variable><default>35</default></levelbar>
+      </frame>
+      <frame label="Mémoire occupée">
+        <levelbar render="gauge" range-min="0" range-max="100" threshold-high="80"><variable>MEMOIRE</variable><default>62</default></levelbar>
+      </frame>
+      <frame label="Disque occupé">
+        <levelbar render="gauge" range-min="0" range-max="100" threshold-high="80"><variable>DISQUE</variable><default>88</default></levelbar>
+      </frame>
+    </hbox>
+    <frame label="Alerte">
+      <vbox>
+        <text><label>Seuil d'alerte (%) :</label></text>
+        <hscale range-min="50" range-max="99" range-step="1" draw-value="true"><variable>SEUIL</variable><default>80</default></hscale>
+      </vbox>
+    </frame>
+    <hbox>
+      <button><label>Fermer</label><action>exit:fermer</action></button>
+      <button><label>Actualiser</label><action>exit:actualiser</action></button>
+      <button><label>Enregistrer le relevé</label><action>exit:enregistrer</action></button>
+    </hbox>
+  </vbox>
+</window>

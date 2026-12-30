@@ -24,6 +24,11 @@
  *    elles, partent toujours sur la sortie standard.
  */
 #include <ncurses.h>
+#ifndef _WIN32
+#include <unistd.h>
+#include <fcntl.h>
+#include <signal.h>
+#endif
 #include <dirent.h>
 #include <limits.h>
 #include <sys/stat.h>
@@ -1325,6 +1330,90 @@ static void pulse_avance(WidgetNode *n)
 static FILE *g_tty;          /* /dev/tty, quand la sortie standard est prise */
 static int   g_ecran;        /* 1 dès que ncurses tient un terminal */
 
+/* ─── Sortie d'erreur retenue pendant que l'écran est ouvert ────────────────
+ * La sortie d'erreur est d'ordinaire le terminal où l'écran se dessine : tout
+ * ce qui s'y écrivait pendant le dialogue — les messages de sermo (« contient
+ * de la syntaxe shell », à chaque refresh) comme les erreurs des commandes
+ * lancées — tombait par-dessus l'écran et le brouillait (vu le 2026-12-27).
+ * Tant que l'écran est ouvert, elle va donc dans un fichier temporaire sans
+ * nom ; à la fermeture elle est rendue et ce qui a été retenu est écrit, sur
+ * l'écran normal. Rien n'est perdu ; les commandes lancées héritent du même
+ * descripteur, leurs erreurs sont retenues avec le reste.
+ * Si la sortie d'erreur n'est PAS un terminal (« 2>fichier », tube), rien
+ * n'est retenu : elle ne brouille rien, et qui la lit la veut tout de suite.
+ * Windows : comportement inchangé. */
+#ifndef _WIN32
+#define ERREURS_RENDUES_MAX (64 * 1024)   /* on rend la fin ; le début écarté est compté */
+static int g_err_vraie  = -1;             /* la vraie sortie d'erreur, mise de côté */
+static int g_err_tampon = -1;             /* le fichier temporaire */
+
+/* N'emploie que des appels permis dans un gestionnaire de signal. */
+static void erreurs_rendre(void)
+{
+    if (g_err_vraie < 0) return;
+    int vraie = g_err_vraie, tampon = g_err_tampon;
+    g_err_vraie = g_err_tampon = -1;
+    dup2(vraie, STDERR_FILENO);
+    off_t fin = lseek(tampon, 0, SEEK_END);
+    off_t debut = fin > ERREURS_RENDUES_MAX ? fin - ERREURS_RENDUES_MAX : 0;
+    if (debut > 0) {
+        static const char coupe[] = "[sermo] sortie d'erreur retenue pendant le dialogue : debut ecarte, voici la fin.\n";
+        if (write(vraie, coupe, sizeof coupe - 1) < 0) { /* rien à faire de plus */ }
+    }
+    if (fin > 0 && lseek(tampon, debut, SEEK_SET) >= 0) {
+        char bloc[4096];
+        ssize_t n;
+        while ((n = read(tampon, bloc, sizeof bloc)) > 0) {
+            ssize_t fait = 0;
+            while (fait < n) {
+                ssize_t e = write(vraie, bloc + fait, (size_t)(n - fait));
+                if (e <= 0) break;
+                fait += e;
+            }
+            if (fait < n) break;
+        }
+    }
+    close(tampon);
+    close(vraie);
+}
+
+/* Un arrêt brutal (assertion, erreur mémoire) ne passe pas par exit() : sans
+ * ceci, le message qui dit pourquoi resterait dans le fichier temporaire. */
+static void erreurs_signal(int s)
+{
+    erreurs_rendre();
+    signal(s, SIG_DFL);
+    raise(s);
+}
+
+static void erreurs_retenir(void)
+{
+    if (g_err_vraie >= 0 || !isatty(STDERR_FILENO)) return;
+    FILE *t = tmpfile();
+    if (!t) return;
+    int tampon = dup(fileno(t));           /* le descripteur seul : pas de tampon stdio */
+    fclose(t);
+    if (tampon < 0) return;
+    fflush(stderr);
+    int vraie = dup(STDERR_FILENO);
+    if (vraie < 0 || dup2(tampon, STDERR_FILENO) < 0) {
+        if (vraie >= 0) close(vraie);
+        close(tampon);
+        return;
+    }
+    /* Les commandes lancées n'ont à hériter que du descripteur 2. */
+    fcntl(vraie, F_SETFD, FD_CLOEXEC);
+    fcntl(tampon, F_SETFD, FD_CLOEXEC);
+    g_err_vraie = vraie; g_err_tampon = tampon;
+    signal(SIGABRT, erreurs_signal); signal(SIGSEGV, erreurs_signal);
+    signal(SIGBUS, erreurs_signal);  signal(SIGFPE, erreurs_signal);
+    signal(SIGILL, erreurs_signal);
+}
+#else
+static void erreurs_retenir(void) {}
+static void erreurs_rendre(void) {}
+#endif
+
 static void ecran_modes(void)
 {
     cbreak(); noecho(); keypad(stdscr, TRUE); curs_set(0);
@@ -1338,6 +1427,9 @@ static void ecran_modes(void)
 static void ecran_fermer(void)
 {
     if (g_ecran && !isendwin()) endwin();
+    /* Après endwin() : ce qui a été retenu s'écrit sur l'écran normal. */
+    fflush(stderr);
+    erreurs_rendre();
 }
 
 /* Crochet du contrat : le cœur l'appelle juste avant d'écrire les variables et
@@ -1369,6 +1461,7 @@ static int ecran_ouvrir(void)
         return 0;
     }
     g_ecran = 1;
+    erreurs_retenir();
     atexit(ecran_fermer);
     ecran_modes();
     return 1;

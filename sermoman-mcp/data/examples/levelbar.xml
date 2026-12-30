@@ -1,0 +1,53 @@
+<!-- <levelbar> : une barre de niveau, et ses quatre rendus (sermo 3.4.0).
+     Le même fichier marche partout : sans le paquet facultatif libsermo-rendus1,
+     ou sur ncurses, chaque jauge reste une barre ordinaire et rend la même valeur.
+     Exemple vivant (valeurs qui bougent, échos) : sermo_example « showcase/06-rendus ». -->
+<window title="Barres de niveau et rendus">
+  <vbox spacing="8">
+
+    <frame label="Barre ordinaire">
+      <levelbar range-min="0" range-max="100">
+        <variable>BARRE</variable><default>62</default>
+      </levelbar>
+    </frame>
+
+    <hbox>
+      <frame label="render=gauge : arc, avec deux seuils">
+        <levelbar render="gauge" range-min="0" range-max="100" threshold-low="20" threshold-high="80">
+          <variable>ARC</variable><default>62</default>
+        </levelbar>
+      </frame>
+      <frame label="render=trend : courbe, un point par refresh">
+        <levelbar render="trend" trend-points="60" range-min="0" range-max="8">
+          <variable>COURBE</variable>
+          <input>cut -d' ' -f1 /proc/loadavg</input>
+        </levelbar>
+      </frame>
+    </hbox>
+
+    <hbox>
+      <frame label="render=ring : anneau, une part par jauge">
+        <hbox render="ring">
+          <levelbar range-min="0" range-max="200"><variable>PART1</variable><default>40</default></levelbar>
+          <levelbar range-min="0" range-max="200"><variable>PART2</variable><default>25</default></levelbar>
+          <levelbar range-min="0" range-max="200"><variable>PART3</variable><default>90</default></levelbar>
+        </hbox>
+      </frame>
+      <frame label="render=shape : forme, un axe par jauge">
+        <vbox render="shape">
+          <levelbar range-min="0" range-max="100"><variable>AXE1</variable><default>42</default></levelbar>
+          <levelbar range-min="0" range-max="100"><variable>AXE2</variable><default>71</default></levelbar>
+          <levelbar range-min="0" range-max="100"><variable>AXE3</variable><default>88</default></levelbar>
+          <levelbar range-min="0" range-max="100"><variable>AXE4</variable><default>30</default></levelbar>
+        </vbox>
+      </frame>
+    </hbox>
+
+    <timer interval="1" visible="false">
+      <variable>TOUR</variable>
+      <action>refresh:COURBE</action>
+    </timer>
+
+    <hbox><button ok></button></hbox>
+  </vbox>
+</window>

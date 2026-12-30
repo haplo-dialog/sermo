@@ -77,8 +77,11 @@ Ce que Windows change :
 Rejoué sous Wine 10 (12/10/2026) : banc de comportement 61/61 avec busybox-w32
 comme `SERMO_SHELL`, scripts métier et boîtes à outils 187 dialogues sur 187
 identiques à gtk3sermo, garde-fous de la relance vérifiés ; banc de comportement
-78/78 pour la 3.0.0. Sur un vrai Windows 11 : affichage, accents, sortie vers un
-fichier. Sur un vrai Windows 10 : commandes par cmd (accents justes) et par
+78/78 pour la 3.0.0. Pour la 3.4.0 (29/12/2026, sous Wine) : 99 cas sur 103 ; les
+quatre écarts (`save` et `append` vers un fichier) sont aussi ceux de l'exécutable
+3.3.0, et n'ont pas été rejoués sur un vrai Windows. Sur un vrai Windows 11
+(octobre 2026, version 3.0.0) : affichage, accents, sortie vers un
+fichier. Sur un vrai Windows 10 (octobre 2026, version 3.0.0) : commandes par cmd (accents justes) et par
 busybox-w32, lien `https` ouvert, programme (`calc.exe`) refusé. Les accents ne se vérifient pas sous Wine (son
 `mbrtowc` UTF-8 rend U+FFFD).
 

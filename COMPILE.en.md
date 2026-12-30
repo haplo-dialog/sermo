@@ -23,6 +23,15 @@ build (the `<terminal>` widget would be missing without a word);
 `-DSERMOCORE_VTE=OFF` accepts that explicitly. Likewise for gtk3's Wayland
 anchoring: `-DSERMO_LAYER_SHELL=OFF`.
 
+Optional, for the rendering module `libsermo-rendus.so.1` (`render="gauge"`,
+`"trend"`, `"ring"`, `"shape"` on qt6, fltk1, efl1, sdl3, lvgl and html):
+`libcairo2-dev libpango1.0-dev`. Without them, or with `-DSERMO_RENDUS=OFF`,
+the module is not built and these ports keep their bars; no port binary is
+linked to them. The library that draws, `libmetron-rendu.so.0`
+(`libsermocore/rendus/metron/`, Cairo and GLib), is built with each port that
+uses it, next to its binary, and installed in `<libdir>/sermo/`;
+`-DSERMO_METRON=OFF` leaves it out.
+
 ```bash
 sudo apt install flex bison cmake gcc pkg-config
 ```
@@ -181,8 +190,9 @@ bash packaging/construire-paquets.sh    # in a clean Debian testing system (Dock
 ```
 
 Or directly on Debian testing: `sudo apt build-dep ./` then
-`dpkg-buildpackage -us -uc -b`. Twenty-seven packages: `sermo-core-dev`, the
-ten `sermo-backend-*` (including `sermo-backend-lvgl-leger`), `sermo-doc`,
+`dpkg-buildpackage -us -uc -b`. Twenty-eight packages: `sermo-core-dev`, the
+ten `sermo-backend-*` (including `sermo-backend-lvgl-leger`), `libsermo-rendus1`
+(the optional rendering module), `sermo-doc`,
 `sermo-gtkdialog`, the two MCP servers (`sermoia-mcp`, `sermoman-mcp`), four
 transitional packages from 1.x, and the eight helper programs
 (`sermo-source-modbus`, `-opcua`, `-mqtt`, `-mavlink`, `-media`;

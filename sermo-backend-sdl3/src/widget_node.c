@@ -22,6 +22,7 @@
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
+#include "widget_metron.h"
 #include "dialog_state.h"
 
 #include <stdlib.h>
@@ -93,6 +94,7 @@ void widget_node_free(WidgetNode *node)
 
     /* Une barre dont la commande tourne encore : fermer sa lecture. */
     sermo_progress_free((sermo_progress *)node->lecture);
+    sdl_metron_liberer((SdlMetron *)node->metron);
 
     free(node->children);
     free(node->var_name);

@@ -428,7 +428,13 @@ exemple) lui est passé tel quel.
 Barre de niveau (lecture seule).
 .br
 Attributs : \fBrange\-min\fR, \fBrange\-max\fR (0 et 1 par défaut),
-\fBmode\fR (continuous|discrete).
+\fBmode\fR (continuous|discrete), \fBrender\fR (gauge) : la jauge est dessinée en arc si le paquet facultatif libsermo-rendus1 est installé, en barre ordinaire sinon ou avec SERMO_NO_METRON=1 ; la valeur rendue est la même dans les deux cas. Avec \fBthreshold\-low\fR et \fBthreshold\-high\fR, l'arc marque les zones au\-delà de ces seuils ; quand la valeur en a passé un, l'arc change de teinte et un triangle apparaît sous la valeur. Ces deux attributs n'ont d'effet que sur le dessin en arc et sur la courbe.
+.br
+Avec \fBrender="trend"\fR, la jauge garde ses dernières valeurs, un point par \fBrefresh\fR (60 points, ou le nombre donné par \fBtrend\-points\fR, de 2 à 2000), et les dessine en courbe : la courbe entre par la droite, la valeur courante est écrite au\-dessus avec le minimum et le maximum des points gardés. L'axe horizontal compte des refresh, pas des secondes. \fBthreshold\-low\fR et \fBthreshold\-high\fR y sont deux traits en tirets, chacun avec sa valeur ; quand la dernière valeur en a passé un, la courbe change de teinte et un triangle apparaît à côté de la valeur. Sans la bibliothèque de rendu : la barre ordinaire. La valeur rendue est toujours la dernière.
+.br
+Plusieurs jauges dans une boîte \fB<hbox render="ring">\fR ou \fB<vbox render="ring">\fR sont dessinées en un seul anneau, une part par jauge, avec le total au centre, un numéro sur chaque part et une légende « numéro, valeur ». Il faut pour cela la bibliothèque de rendu, une boîte qui ne contient que des jauges (douze au plus) et des étendues qui partent de zéro ; sinon la boîte montre ses barres. Chaque jauge rend sa valeur comme d'habitude.
+.br
+De 3 à 12 jauges dans une boîte \fB<hbox render="shape">\fR ou \fB<vbox render="shape">\fR sont dessinées en une forme libre : un axe par jauge, chaque valeur ramenée à l'étendue de sa propre jauge (le centre pour \fBrange\-min\fR, le bord pour \fBrange\-max\fR), des unités différentes étant permises. Le contour est lissé et ne passe pas forcément par les valeurs : un point marque la valeur exacte sur chaque axe, un numéro est écrit au bout de l'axe et repris dans la légende « numéro, valeur ». Avec \fBshape\-echoes\fR (de 0 à 5, 0 par défaut), les formes précédentes restent visibles, estompées, derrière la forme courante : un écho par changement de la forme, pas par refresh ni par seconde. Il faut la bibliothèque de rendu et une boîte qui ne contient que des jauges ; sinon la boîte montre ses barres. Chaque jauge rend sa valeur comme d'habitude.
 
 .SS Progression et animation
 .TP

@@ -15,12 +15,15 @@
 #include "tag_attributes.h"
 #include "stack.h"
 #include "widget_hbox.h"
+#include "widget_metron.h"
 #include "widget_vbox.h"
 #include <stdlib.h>
 
 GtkWidget *widget_hbox_create(AttributeSet *Attr, tag_attr *attr, gint Type)
 {
     WidgetNode *node = widget_node_new(WT_HBOX, NULL, "");
+    /* render="ring" ou "shape" : dessiné en texture par render.cpp. */
+    node->metron = sdl_metron_boite_lire(attr);
     /* Le coeur fusionne les enfants en UN element de pile (instruction
      * SUM) : UN SEUL pop, dans l'ordre du document. L'ancienne boucle
      * « pop jusqu'a une sentinelle » provoquait un stack underflow sur

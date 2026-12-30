@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-Soixante scripts prêts à lancer, cinq par métier, qui montrent à quoi sert sermo dans
+Soixante-cinq scripts prêts à lancer, cinq par métier, qui montrent à quoi sert sermo dans
 un vrai travail : sauvegarder un dossier, déclarer une note de frais, saisir des
 mesures à l'atelier, convertir une vidéo, régler un serveur par SSH…
 
@@ -10,7 +10,7 @@ Ils ont un second rôle : ce sont le **test de réussite de chaque port**.
 `verifie.sh` joue chacun de leurs dialogues sur les neuf ports, et vérifie que
 chaque port rend les mêmes valeurs que gtk3sermo, l'étalon.
 
-## Les douze métiers
+## Les treize métiers
 
 | Dossier | Métier | Port conseillé |
 |---|---|---|
@@ -26,6 +26,14 @@ chaque port rend les mêmes valeurs que gtk3sermo, l'étalon.
 | `10-securite-informatique` | sécurité informatique | gtk3sermo, ncursessermo |
 | `11-serveur-sans-ecran` | serveur sans écran | ncursessermo |
 | `12-web-local-intranet` | web local, intranet | htmlsermo |
+| `13-supervision` | supervision, tableaux de bord | gtk3sermo, qt6sermo ; lvglsermo sur un écran dédié |
+
+Les scripts de `13-supervision` dessinent leurs mesures en cadran, en courbe, en
+anneau ou en figure (`render="gauge"`, `"trend"`, `"ring"`, `"shape"`). Ces
+rendus demandent le paquet facultatif `libsermo-rendus1` ; sans lui, ou sur
+ncurses, les mêmes dialogues montrent des barres ordinaires et rendent les
+mêmes valeurs. Ce sont eux qui font passer les rendus dans le test de réussite
+des ports.
 
 Chaque script dit en tête son métier, son besoin, la commande qu'il enrobe, le port
 conseillé et ce qu'on perd dans un terminal.

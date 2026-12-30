@@ -50,5 +50,5 @@ par `wayland-scanner`).
 ci/construire.sh lvgl          # → sermo-backend-lvgl/_build/lvglsermo
 ```
 
-Bancs : `ci/bancs.sh lvgl` (XML 55/55, comportement 95/95, taille de fenêtre,
-clic sur 17 widgets, exemples réels ; mesurés le 2026-11-16).
+Bancs : `ci/bancs.sh lvgl` (XML 55/55, comportement 103/103, taille de fenêtre,
+clic sur 17 widgets, exemples réels ; mesurés le 2026-12-28).

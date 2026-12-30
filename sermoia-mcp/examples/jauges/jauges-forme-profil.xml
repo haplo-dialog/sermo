@@ -1,0 +1,17 @@
+<!-- Forme libre (profil, radar) : render="shape" sur une <hbox> ou une <vbox>
+     qui ne contient QUE des <levelbar> (3 à 12). Un axe par jauge, ramené à sa
+     propre étendue : les unités peuvent différer. shape-echoes (0 à 5) garde
+     les formes précédentes, estompées, à chaque « refresh ».
+     Demande le paquet facultatif libsermo-rendus1 ; sans lui, les barres. -->
+<window title="Profil en forme libre" width-request="420">
+  <vbox spacing="8">
+    <text><label>Profil du serveur (%) : 1 processeur, 2 mémoire, 3 disque, 4 réseau</label></text>
+    <vbox render="shape">
+      <levelbar range-min="0" range-max="100"><variable>PROCESSEUR</variable><default>42</default></levelbar>
+      <levelbar range-min="0" range-max="100"><variable>MEMOIRE</variable><default>71</default></levelbar>
+      <levelbar range-min="0" range-max="100"><variable>DISQUE</variable><default>88</default></levelbar>
+      <levelbar range-min="0" range-max="100"><variable>RESEAU</variable><default>30</default></levelbar>
+    </vbox>
+    <button ok></button>
+  </vbox>
+</window>

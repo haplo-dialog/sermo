@@ -8,6 +8,7 @@
 # Usage    : make && ./opcua-lecture.sh [binaire sermo]
 #            OPCUA_ADRESSE (défaut opc.tcp://127.0.0.1:4841, le faux serveur)
 #            OPCUA_INTERVALLE en ms (défaut 1000) · OPCUA_LIRE : chemin du client
+#            OPCUA_RENDU=gauge (cadrans) ou trend (courbes) : rendu des jauges, paquet libsermo-rendus1
 #            Serveur à certificats : OPCUA_MODE=sign ou chiffre (défaut none),
 #            OPCUA_CERTIFICAT et OPCUA_CLE (ceux de ce poste, DER ou PEM),
 #            OPCUA_CONFIANCE (certificat du serveur ; plusieurs : séparés par « : »),
@@ -22,6 +23,10 @@ export SERMO="${SERMO:-sermo}"
 # Le script lui-même, pour les <input> : le shell de sermo lit la variable, sans
 # citation à refaire (printf %q écrit $'…' en locale C, que dash lit de travers).
 export SERMO_SCRIPT="$0"
+# Rendu des jauges : rien (barres), « gauge » (cadran) ou « trend » (courbe des
+# dernières valeurs). Les deux derniers demandent le paquet libsermo-rendus1 ;
+# sans lui, les barres restent, avec les mêmes valeurs.
+case "${OPCUA_RENDU:-}" in gauge|trend) RENDU=" render=\"$OPCUA_RENDU\"" ;; *) RENDU="" ;; esac
 export OPCUA_ADRESSE="${OPCUA_ADRESSE:-opc.tcp://127.0.0.1:4841}"
 export OPCUA_INTERVALLE="${OPCUA_INTERVALLE:-1000}"
 export OPCUA_MODE="${OPCUA_MODE:-none}" OPCUA_CERTIFICAT="${OPCUA_CERTIFICAT:-}" OPCUA_CLE="${OPCUA_CLE:-}"
@@ -57,8 +62,8 @@ $(while IFS='|' read -r noeud lib unite min max; do
 	n=$((n + 1))
 	printf '        <text><label>%s</label></text>\n' "$(xml "$lib")"
 	if [ -n "$min" ]; then
-		printf '        <levelbar range-min="%s" range-max="%s" digits="1" space-expand="true" space-fill="true"><variable>JAUGE_%s</variable><input>exec "$SERMO_SCRIPT" --valeur %s</input></levelbar>\n' \
-			"$(xml "$min")" "$(xml "$max")" "$n" "$n"
+		printf '        <levelbar%s range-min="%s" range-max="%s" digits="1" space-expand="true" space-fill="true"><variable>JAUGE_%s</variable><input>exec "$SERMO_SCRIPT" --valeur %s</input></levelbar>\n' \
+			"$RENDU" "$(xml "$min")" "$(xml "$max")" "$n" "$n"
 	else
 		printf '        <text><label></label></text>\n'
 	fi

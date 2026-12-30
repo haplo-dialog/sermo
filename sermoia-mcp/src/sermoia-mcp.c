@@ -271,6 +271,55 @@ static JsonObject *tool_image_result(const char *b64, const char *legende)
 /* ─── sermo_check ──────────────────────────────────────────────────────────── */
 /* `--print-ir` analyse sans afficher. Commandes bloquées par prudence (le cœur
  * ne lance pas <input> à l'analyse, mesuré le 2026-10-11 ; la garde coûte rien). */
+/* Les valeurs de l'attribut « render » (3.4.0), par balise. L'analyseur de sermo
+ * garde tout attribut tel quel et le port ignore une valeur qu'il ne connaît
+ * pas : render="camembert" s'analyse, et dessine la barre ordinaire sans un
+ * mot. Une IA qui se trompe de valeur ne l'apprenait donc pas de sermo_check
+ * (vu le 2026-12-28). Les valeurs sont celles que lisent les ports
+ * (widget_levelbar.c, widgets_anneau.c, widgets_forme.c) : une valeur ajoutée
+ * là-bas s'ajoute ici. Le banc (tests/verifie.sh) tient les deux sens :
+ * avertir pour une valeur inconnue, se taire pour gauge et ring. */
+static const struct { const char *balise, *valeurs; } RENDUS[] = {
+    { "levelbar", "gauge, trend" },
+    { "hbox",     "ring, shape" },
+    { "vbox",     "ring, shape" },
+};
+
+/* Avertissements sur les attributs « render » du XML : valeur inconnue pour sa
+ * balise, ou balise qui n'en lit pas. Chaîne vide : rien à dire. À libérer. */
+static gchar *remarques_render(const char *xml)
+{
+    GString *g = g_string_new(NULL);
+    GRegex *re = g_regex_new("<([A-Za-z][A-Za-z0-9]*)\\b[^<>]*?\\brender\\s*=\\s*\"([^\"]*)\"",
+                             G_REGEX_DEFAULT, 0, NULL);
+    GMatchInfo *mi = NULL;
+    if (re && xml && g_regex_match(re, xml, 0, &mi)) {
+        while (g_match_info_matches(mi)) {
+            gchar *balise = g_match_info_fetch(mi, 1), *valeur = g_match_info_fetch(mi, 2);
+            const char *admises = NULL;
+            for (gsize i = 0; i < G_N_ELEMENTS(RENDUS); i++)
+                if (strcmp(balise, RENDUS[i].balise) == 0) admises = RENDUS[i].valeurs;
+            if (!admises) {
+                g_string_append_printf(g, "- render=\"%s\" sur <%s> : cette balise ne lit pas « render » "
+                    "(seulement <levelbar>, <hbox> et <vbox>) ; l'attribut sera ignoré.\n", valeur, balise);
+            } else {
+                gchar **v = g_strsplit(admises, ", ", -1);
+                gboolean connue = FALSE;
+                for (int i = 0; v[i]; i++) if (strcmp(valeur, v[i]) == 0) connue = TRUE;
+                g_strfreev(v);
+                if (!connue)
+                    g_string_append_printf(g, "- render=\"%s\" sur <%s> : valeur inconnue (valeurs : %s) ; "
+                        "sermo dessinera le rendu ordinaire, sans erreur.\n", valeur, balise, admises);
+            }
+            g_free(balise); g_free(valeur);
+            if (!g_match_info_next(mi, NULL)) break;
+        }
+    }
+    if (mi) g_match_info_free(mi);
+    if (re) g_regex_unref(re);
+    return g_string_free(g, FALSE);
+}
+
 static JsonObject *tool_check(const char *xml, gboolean avec_ir)
 {
     gchar *dir = dossier_prive();
@@ -301,6 +350,11 @@ static JsonObject *tool_check(const char *xml, gboolean avec_ir)
             for (const char *c = r.out; c && *c; c++) if (*c == '\n') n++;
             g_string_append_printf(g, "OK — le XML s'analyse (%d ligne(s) de représentation interne).\n", n);
             if (*diag) g_string_append_printf(g, "Remarques de l'analyseur :\n%s", diag);
+            {
+                gchar *rendus = remarques_render(xml);
+                if (*rendus) g_string_append_printf(g, "AVERTISSEMENT — attribut « render » :\n%s", rendus);
+                g_free(rendus);
+            }
             if (avec_ir) g_string_append_printf(g, "--- représentation interne ---\n%s", r.out);
         } else {
             g_string_append(g, "ERREUR — l'analyseur refuse ce XML.\n");

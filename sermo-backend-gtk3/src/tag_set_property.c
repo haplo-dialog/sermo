@@ -257,12 +257,31 @@ static gboolean calendrier_poser_attributs(GtkWidget *widget, tag_attr *attr)
 		return FALSE;
 	gtk_calendar_get_date(GTK_CALENDAR(widget), &ua, &um, &uj);
 	a = (gint)ua; m = (gint)um + 1; j = (gint)uj;
-	if (sa && (v = calendrier_entier(sa)) >= 1 && v <= 9999 && g_date_valid_dmy(j, m, v))
-		a = v;
-	if (sm && (v = calendrier_entier(sm) + 1) >= 1 && v <= 12 && g_date_valid_dmy(j, v, a))
-		m = v;
-	if (sj && (v = calendrier_entier(sj)) >= 1 && v <= 31 && g_date_valid_dmy(v, m, a))
-		j = v;
+	/* Les attributs donnés ENSEMBLE d'abord : s'ils font une date qui existe,
+	 * c'est elle. Appliqués un à un depuis la date de départ, ils dépendaient
+	 * du jour : sans <default>, on part d'aujourd'hui, et un 29, 30 ou 31,
+	 * day="3" month="1" year="2025" rendait décembre — « février » était
+	 * refusé parce que le 29 février 2025 n'existe pas, avant même que le jour
+	 * soit lu (vu le 2026-12-29 : le cas 91 passait le 28 et plus le 29). À
+	 * défaut seulement, un à un : chacun ne compte que s'il laisse une date
+	 * qui existe. */
+	{
+		gint ea = sa ? calendrier_entier(sa) : a;
+		gint em = sm ? calendrier_entier(sm) + 1 : m;
+		gint ej = sj ? calendrier_entier(sj) : j;
+
+		if (ea >= 1 && ea <= 9999 && em >= 1 && em <= 12 && ej >= 1 && ej <= 31
+		    && g_date_valid_dmy(ej, em, ea)) {
+			a = ea; m = em; j = ej;
+		} else {
+			if (sa && (v = calendrier_entier(sa)) >= 1 && v <= 9999 && g_date_valid_dmy(j, m, v))
+				a = v;
+			if (sm && (v = calendrier_entier(sm) + 1) >= 1 && v <= 12 && g_date_valid_dmy(j, v, a))
+				m = v;
+			if (sj && (v = calendrier_entier(sj)) >= 1 && v <= 31 && g_date_valid_dmy(v, m, a))
+				j = v;
+		}
+	}
 	gtk_calendar_select_day(GTK_CALENDAR(widget), 1);
 	gtk_calendar_select_month(GTK_CALENDAR(widget), (guint)(m - 1), (guint)a);
 	gtk_calendar_select_day(GTK_CALENDAR(widget), (guint)j);

@@ -5,6 +5,46 @@ Ce fichier résume les changements du point de vue de l'utilisateur.
 Pour l'historique technique complet, voir CHANGELOG.md.
 
 ──────────────────────────────────────────────────
+Version 3.4.0 (2026-12-30)
+──────────────────────────────────────────────────
+
+Des jauges plus parlantes, si on le veut. Une <levelbar> peut être dessinée
+en arc (render="gauge", avec des seuils) ou en courbe de ses dernières
+valeurs (render="trend") ; une boîte de jauges, en anneau (render="ring") ou
+en forme libre (render="shape"). Pour les voir, installer le paquet
+facultatif libsermo-rendus1 : sans lui, la barre ordinaire. La valeur rendue
+par le dialogue ne change jamais. ncurses garde ses barres ; html ne dessine
+pas la courbe.
+
+Cinq scripts métier de plus, pour la supervision (examples/metiers/
+13-supervision, paquet sermo-doc) : état d'une machine, latence réseau,
+occupation d'un dossier, profil d'un serveur, température d'une cuve lue sur
+un automate. Ils dessinent leurs mesures avec ces rendus et sont joués sur
+les neuf ports comme les soixante autres.
+
+Nombres : une échelle ou un compteur ne coupe plus un grand nombre à 31
+caractères, et « save » écrit avec un point quelle que soit la langue (gtk3,
+gtk4). Le premier correctif reprend celui de gtkdialog3, le dépôt de László
+Pere, auteur de gtkdialog : le tampon passe de 32 à 512 octets.
+
+Calendrier : avec les attributs day, month et year, la date affichée ne
+dépend plus du jour où le dialogue est lancé (un 29, 30 ou 31, le mois demandé
+pouvait être ignoré ; le défaut était dans la 3.3.0).
+
+Le logo dans la barre de titre de sdl3, fltk1, efl1 et lvgl, même quand le
+port n'est pas installé.
+
+Échelles : sur efl1, une échelle qui sortait de 0 à 100 rendait une valeur
+fausse (range-min et range-max y étaient ignorés) ; sur qt6, une très grande
+étendue aussi ; sur sdl3, une étendue énorme arrêtait le programme. Corrigé :
+les neuf ports rendent la même valeur. qt6 ne plante plus à la sortie après
+« closewindow: » de la seule fenêtre.
+
+ncurses : les messages d'erreur ne brouillent plus l'écran. Ils sont retenus
+pendant le dialogue et affichés à sa fermeture ; avec « 2>fichier », ils vont
+au fichier comme avant.
+
+──────────────────────────────────────────────────
 Version 3.3.0 (2026-11-18)
 ──────────────────────────────────────────────────
 

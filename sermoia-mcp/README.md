@@ -86,7 +86,11 @@ Le banc vérifie que les widgets servis sont ceux du fichier, au même commit.
 | `ir` | booléen | `true` : joint la représentation interne lue par l'analyseur |
 
 Lance `sermo --print-ir`, qui analyse sans rien afficher ni exécuter. Rend :
-- `OK — le XML s'analyse (…)` si l'analyseur l'accepte ;
+- `OK — le XML s'analyse (…)` si l'analyseur l'accepte ; suivi, s'il y a lieu, de
+  `AVERTISSEMENT — attribut « render »` : valeur inconnue pour sa balise (`gauge`,
+  `trend` sur `<levelbar>` ; `ring`, `shape` sur `<hbox>` et `<vbox>`), ou balise qui
+  ne lit pas `render`. sermo analyse ces XML sans erreur et dessine sans rendu : sans
+  cet avertissement, une valeur fausse passerait inaperçue ;
 - sinon `ERREUR — l'analyseur refuse ce XML.`, suivi du message de l'analyseur et d'un
   conseil, avec `isError`.
 
@@ -300,11 +304,14 @@ analyser. Trois familles :
 - **patrons de dialogue**, utiles à la génération : `formulaire`, `saisie-simple`,
   `confirmation`, `information`, `mot-de-passe`, `cases-a-cocher`, `choix-radio`,
   `zone-texte`, `liste-selection`, `liste-deroulante`, `onglets`, `tableau`, `arbre` ;
+  et `jauges` : les quatre rendus de la 3.4.0 (jauge en arc avec seuils, courbe de
+  tendance, anneau, forme libre), qu'on trouve en mots courants (« cadran »,
+  « courbe », « répartition », « profil ») ;
 - **widgets**, un dialogue minimal par widget : `button`, `checkbox`, `entry`,
   `combobox`, `spinbutton`, `calendar`, `list`, `table`, `tree`, `notebook`, `menu`,
-  `timer`… ;
-- **scripts métier et boîtes à outils** : 16 sujets (`metier-…` pour les 12 métiers,
-  `boite-…` pour les 4 boîtes), 187 dialogues tirés des scripts de
+  `timer`, `levelbar`… ;
+- **scripts métier et boîtes à outils** : 17 sujets (`metier-…` pour les 13 métiers,
+  `boite-…` pour les 4 boîtes), 194 dialogues tirés des scripts de
   `examples/metiers/` et `examples/boites-a-outils/` par
   `outils/catalogue-metiers.sh`. Chaque XML nomme en commentaire le script d'origine.
 

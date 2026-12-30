@@ -221,6 +221,12 @@ endif()
 # (libstdc++), le reste du port reste du C.
 set_target_properties(lvglsermo PROPERTIES LINKER_LANGUAGE CXX)
 
+# ─── Module de rendus, chargé à la demande (render="gauge", "trend", …) ─────
+# lvglsermo n'est lié ni à Cairo, ni à Pango, ni à GLib, et le reste : voir
+# libsermocore/rendus/module.cmake et src/widget_metron.c.
+set(SERMO_RENDUS_PORT lvglsermo)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../libsermocore/rendus/module.cmake)
+
 
 # ─── Installation ─────────────────────────────────────────────────────────────
 # Ces règles manquaient : seuls qt6 et le cœur en avaient. Qui construit depuis

@@ -16,6 +16,7 @@
 #include "widgets.h"
 #include "tag_attributes.h"
 #include "widget_levelbar.h"
+#include "widget_metron.h"
 #include <QtWidgets/QProgressBar>
 #include <QtCore/QString>
 #include <QtCore/QVariant>
@@ -40,7 +41,10 @@ static void niveau_poser(QProgressBar *pb, double val)
 
 GtkWidget *widget_levelbar_create(AttributeSet *Attr, tag_attr *attr, gint Type)
 {
-    QProgressBar *pb = new QProgressBar();
+    /* Une SermoNiveau : une QProgressBar qui sait aussi se dessiner en arc ou
+     * en courbe (render=, widget_metron.h). */
+    SermoNiveau *pb = new SermoNiveau();
+    pb->rendu_lire(attr);
     pb->setRange(0, 1000);
     pb->setValue(0);
     pb->setTextVisible(false);
@@ -84,7 +88,12 @@ gchar *widget_levelbar_envvar_construct(GtkWidget *w)
 gchar *widget_levelbar_envvar_all_construct(variable *v)
 { return v && v->Widget ? widget_levelbar_envvar_construct(v->Widget) : NULL; }
 void widget_levelbar_clear(variable *v)
-{ if (v && v->Widget) static_cast<QProgressBar*>(v->Widget)->setValue(0); }
+{
+    if (!v || !v->Widget) return;
+    static_cast<QProgressBar*>(v->Widget)->setValue(0);
+    static_cast<QWidget*>(v->Widget)->update();
+    sermo_boite_jauge_changee(static_cast<QWidget*>(v->Widget));
+}
 /* « refresh » rejoue l'<input>, comme l'étalon gtk3sermo. Jusqu'au 2026-10-13
  * la barre n'était que redessinée : la commande ne tournait qu'à la création,
  * et une jauge pilotée par un <timer> restait figée. */
@@ -95,6 +104,11 @@ void widget_levelbar_refresh(variable *v)
     QVariant brut = pb->property("sermoValue");
     double val = brut.isValid() ? brut.toDouble() : 0.0;
     niveau_poser(pb, widget_command_value(v->Attributes, val));
+    /* render="trend" : un point par refresh, même si la valeur n'a pas changé ;
+     * render="ring" ou "shape" sur la boîte : elle refait son image. */
+    SermoNiveau *niveau = dynamic_cast<SermoNiveau *>(pb);
+    if (niveau) niveau->point();
+    sermo_boite_jauge_changee(pb);
 }
 void widget_levelbar_fileselect(variable *v, const char*, const char*) {}
 void widget_levelbar_removeselected(variable *v) {}

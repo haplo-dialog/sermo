@@ -164,6 +164,14 @@ target_link_options(sdl3sermo PRIVATE
   ${SERMO_CET_LIEN}
   ${SERMO_FLOT_CONTROLE} -fstack-protector-strong -fstack-clash-protection)
 
+# ─── Module de rendus, chargé à la demande (render="gauge", "trend", …) ─────
+# sdl3sermo n'est lié ni à Cairo ni à Pango pour ces rendus : le dessin est pris
+# dans « libsermo-rendus.so.1 » (libsermocore/rendus/sermo_rendus_client.h et
+# module.cmake). Jusqu'au 2026-12-27 il était lié au binaire : +35 à +50 Kio par
+# port, et qt6 passait son plafond de poids (tests/garde_poids.sh).
+set(SERMO_RENDUS_PORT sdl3sermo)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../libsermocore/rendus/module.cmake)
+
 target_link_libraries(sdl3sermo PRIVATE
   ${SERMOCORE_LINK_LIBRARIES}        # coeur partage via pkg-config (lien statique)
   imgui

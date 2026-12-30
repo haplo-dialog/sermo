@@ -42,6 +42,19 @@ project license, unless it is listed in the table below.
 | `tests/xml/*.xml`, `sermo-backend-qt6/examples/*/demo.sh`, and the examples written for sermo that say so in their header (`examples/showcase/`, `examples/system-tools/`), the job scripts (`examples/metiers/`), the toolboxes (`examples/boites-a-outils/`), the Modbus and OPC UA examples (`examples/modbus/`, `examples/opcua/`), the `examples/mavlink/drone-lecture.sh`, `drone-commande.sh` and `drone-pilotage.sh` scripts, the 3.2.0 example (`examples/camera-capture/`), the fifteen 3.1.0 examples (`examples/approbation/`, `bluetooth-scan/`, `bus-can/`, `camera-apercu/`, `certificat-tls/`, `dns-testeur/`, `domotique-mqtt/`, `gnss-moniteur/`, `heure-ntp/`, `journal-direct/`, `lecteur-media/`, `liaison-serie/`, `reseau-testeur/`, `usb-moniteur/`, `wifi-scan/`), and `contrib/trousses/` | CC0-1.0 | — |
 | Icons of the `button`, `togglebutton`, `pfeme` examples (inherited from gtkdialog) | GPL-2 or LGPL-2.1: see the `COPYING-*-icons` file next to them | elementary, fast-forward, nuvola projects |
 
+## The gauge rendering library
+
+`libsermocore/rendus/metron/` — four files and their test, from which
+`libmetron-rendu.so.0` is built — is under **GPL-2.0-or-later**, like the
+rest of sermo; holder: S. Cage. This code was written for Metron, another
+program by the same author, where it is under GPL-3.0-or-later. Its author
+placed it here under sermo's license on 2026-12-28; it kept its library
+name.
+
+sermo only loads this library: the one the `libsermo-rendus1` package puts
+in its private directory, or the one built next to the program. A library of
+the same name installed by another program is never loaded.
+
 ## Provenance — what exactly sermo descends from
 
 sermo starts from **gtkdialog 0.8.3** (`PACKAGE_VERSION='0.8.3'`, as declared by

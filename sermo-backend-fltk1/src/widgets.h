@@ -88,6 +88,10 @@ public:
     int  natural_w() const { return nat_w_; }
     int  natural_h() const;   /* hauteur naturelle (règles en cours) */
     void natural_w(int v) { nat_w_ = v; }
+    /* Hauteur naturelle imposée (0 : celle des enfants). Une boîte dessinée
+     * en anneau ou en forme n'a pas la hauteur de ses barres. */
+    void natural_h(int v) { nat_h_impose_ = v; }
+    int  hauteur_imposee() const { return nat_h_impose_; }
     void resize(int X, int Y, int W, int H) FL_OVERRIDE;
 protected:
     void draw() FL_OVERRIDE;
@@ -97,6 +101,7 @@ private:
     std::map<Fl_Widget *, Rule> rules_;
     bool pack_end_ = false, homog_ = false;
     int  nat_w_ = 0;
+    int  nat_h_impose_ = 0;
     void place();
 };
 

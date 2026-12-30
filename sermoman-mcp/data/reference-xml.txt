@@ -480,6 +480,33 @@ WIDGETS —— RÉFÉRENCE COMPLÈTE
      <levelbar>
             Jauge de niveau (lecture seule).
             Attributs : range-min, range-max, mode (continuous|discrete).
+            Rendus par le paquet facultatif libsermo-rendus1, sur gtk3,
+            gtk4, fltk1, qt6, efl1, sdl3 et lvgl. Sans lui, avec
+            SERMO_NO_METRON=1, ou sur ncurses : la barre ordinaire. Dans tous
+            les cas la valeur rendue ne change pas.
+            html aussi, par le même paquet : gauge, ring et shape sont glissés dans
+            la page en image ; trend y reste une barre et shape-echoes y est
+            sans effet (une page ne reçoit aucun refresh).
+            render="gauge" : dessin en arc.
+            threshold-low, threshold-high (avec render="gauge") : zones
+            marquées sur l'arc ; valeur au-delà d'un seuil = autre teinte
+            et triangle sous la valeur. Sans effet sur la barre ordinaire.
+            render="trend" : courbe des dernières valeurs, un point par
+            refresh ; trend-points = nombre de points gardés (60 par
+            défaut, 2 à 2000). Valeur courante, minimum et maximum écrits ;
+            seuils en traits à tirets. L'axe compte des refresh, pas des
+            secondes. La valeur rendue reste la dernière.
+            Plusieurs <levelbar> dans <hbox render="ring"> ou
+            <vbox render="ring"> : un anneau, une part par jauge, total au
+            centre, numéro et valeur en légende. Boîte de jauges seulement
+            (12 au plus), étendues à partir de 0 ; sinon les barres.
+            3 à 12 <levelbar> dans <hbox render="shape"> ou
+            <vbox render="shape"> : une forme libre, un axe par jauge ramené
+            à sa propre étendue (unités différentes permises). Contour
+            lissé ; point à la valeur exacte sur chaque axe, numéro et valeur
+            en légende. shape-echoes (0 à 5, 0 par défaut) : les formes
+            précédentes restent, estompées ; un écho par changement de forme.
+            Boîte de jauges seulement ; sinon les barres.
 
                 <levelbar range-min="0" range-max="100" mode="discrete">
                   <variable>NIVEAU</variable><input>echo 60</input>
@@ -1237,4 +1264,4 @@ LICENCE
      Documentation sous licence GPL-2.0-or-later.
      Logiciel sous licence GPL-2.0-or-later.
 
-sermo 3.3.0                        2026-10                          SERMO-XML(5)
+sermo 3.4.0                        2026-10                          SERMO-XML(5)

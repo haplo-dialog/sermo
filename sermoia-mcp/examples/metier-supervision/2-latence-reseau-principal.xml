@@ -1,0 +1,21 @@
+<!-- Script : examples/metiers/13-supervision/2-latence-reseau.sh (dialogue principal) -->
+<window title="Latence réseau" default-width="460">
+  <vbox>
+    <frame label="Hôte à suivre">
+      <vbox>
+        <text><label>Nom ou adresse :</label></text>
+        <entry><variable>HOTE</variable><default>192.0.2.10</default></entry>
+      </vbox>
+    </frame>
+    <frame label="Alerte">
+      <vbox>
+        <text><label>Seuil (millisecondes) :</label></text>
+        <hscale range-min="10" range-max="500" range-step="10" draw-value="true"><variable>SEUIL</variable><default>100</default></hscale>
+      </vbox>
+    </frame>
+    <hbox>
+      <button><label>Fermer</label><action>exit:fermer</action></button>
+      <button><label>Suivre</label><action>exit:suivre</action></button>
+    </hbox>
+  </vbox>
+</window>

@@ -192,11 +192,15 @@ if [ -n "$leger" ]; then
     v=$(SERMO_LVGL_BATCH=1 timeout 20 /usr/bin/lvglsermo --version 2>/dev/null | head -1)
     case "$v" in *"$AMONT"*) echo "· lvgl léger installé à la place du complet : $v" ;; *) echo "ÉCHEC : lvglsermo (léger) --version rend « $v »"; exit 1 ;; esac
 fi
-apt-get purge -y -q $(dpkg-query -W -f '${Package}\n' | grep -E '^(sermo-|gtk3sermo$|gtk4sermo$|qt6sermo$|gtksermo$)')
+apt-get purge -y -q $(dpkg-query -W -f '${Package}\n' | grep -E '^(sermo-|sermoia-|sermoman-|libsermo-|gtk3sermo$|gtk4sermo$|qt6sermo$|gtksermo$)')
 # Les formes de noms que posent les paquets, et elles seules : « *sermo* »
 # attrapait usermod. (Un -regex à alternatives manquait des noms sous find :
 # éprouvé sur un arbre factice, 15 noms attendus.)
-restes=$(find / -xdev \( -name '*sermo' -o -name '*sermo.*' -o -name 'sermo-*' -o -name '*sermocore*' -o -name 'gtkdialog*' \) \
+# 3.4.0 : libsermo-rendus1 (dossier privé <libdir>/sermo) n'était pas dans la
+# liste à purger, et son dossier restait ; sermoia-mcp et sermoman-mcp non plus,
+# sans que rien le signale (aucune forme de nom ne les attrapait).
+restes=$(find / -xdev \( -name '*sermo' -o -name '*sermo.*' -o -name 'sermo-*' -o -name '*sermocore*' -o -name 'gtkdialog*' \
+    -o -name 'libsermo-*' -o -name 'sermoia*' -o -name 'sermoman*' -o -name '*metron-rendu*' \) \
     -not -path '/proc/*' -not -path '/var/cache/apt/*' -not -path '/var/lib/apt/lists/*' 2>/dev/null || true)
 [ -z "$restes" ] || { echo "ÉCHEC : il reste après purge :"; echo "$restes"; exit 1; }
 if update-alternatives --query sermo >/dev/null 2>&1; then echo "ÉCHEC : l'alternative sermo survit à la purge"; exit 1; fi

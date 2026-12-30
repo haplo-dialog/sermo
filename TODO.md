@@ -1,10 +1,69 @@
 # TODO — sermo
 
-État : la 3.3.0 est datée du 2026-11-18 : audit complet, les sept ports sans
-GTK rejoignent l'étalon gtk3 (voir [CHANGELOG.md](CHANGELOG.md)). La 3.2.0
+État : la 3.4.0 est datée du 2026-12-30 : rendus facultatifs des jauges par un
+paquet facultatif, nombres, logo de fenêtre (voir
+[CHANGELOG.md](CHANGELOG.md)). La 3.3.0 (2026-11-18) avait apporté l'audit
+complet et les sept ports sans GTK au niveau de l'étalon gtk3. La 3.2.0
 (2026-11-04) avait apporté le pilotage d'un drone ArduPilot Copter sous liste
 blanche, la caméra et le schéma du langage XML. Neuf backends sur
 `libsermocore`, empaquetage séparé. Reste ci-dessous.
+
+## Rendus des jauges (faits en 3.4.0), ce qui reste
+
+- [x] **`render="gauge"`, `"trend"`, `"ring"`, `"shape"`** sur huit ports, par
+      le paquet facultatif `libsermo-rendus1` (3.4.0).
+- [ ] **efl1 : garde du redessin à l'écran.** La capture d'une fenêtre EFL sous
+      écran virtuel est noire : la courbe et les échos après `refresh` ne sont
+      pas mesurés par une garde sur ce port (vus à l'œil sur un vrai bureau le
+      2026-12-27).
+- [ ] **Windows** : les rendus n'y sont pas portés (barres ordinaires).
+- [ ] **html** : pas de courbe ni d'échos — une page ne reçoit aucun `refresh`.
+- [ ] **qt6 : fond d'un rendu dans un cadre.** Trois niveaux sur 255 d'écart
+      avec le fond du cadre, sous le seuil de la garde ; laissé.
+- [ ] **lvgl sous Wayland** : pas d'icône de fenêtre (le logo incorporé est
+      posé par un chemin propre à X11).
+- [ ] **Fuzz** : seul le fuzzeur de repli a tourné (afl n'est pas installé sur
+      le poste du mainteneur).
+- [ ] **Barre ordinaire à borne négative** (gtk3, gtk4) : GtkLevelBar refuse
+      une borne sous zéro, le remplissage de la barre est alors faux. Hérité
+      de GTK ; la valeur rendue est juste, et les rendus `render` dessinent
+      juste depuis la 3.4.0.
+- [ ] **Étendue démesurée** : le repli n'est pas le même partout (barre sur
+      gtk3, cadre vide sur gtk4 et qt6). Aucun plantage.
+- [ ] **Forme libre** (gtk3, gtk4) : une valeur illisible efface les échos
+      déjà tracés. Lu dans le code, pas reproduit.
+- [ ] **`rendu-oscilloscope.c`** est construit dans la bibliothèque mais
+      sermo ne s'en sert pas.
+- [ ] **sdl3, dans l'arbre de construction seulement** : le binaire porte un
+      chemin de recherche qui finit par « : » (le dossier courant). Les
+      paquets n'en portent aucun.
+
+## Trouvés pendant la 3.4.0, corrigés avant sa sortie
+
+- [x] **`<calendar day= month= year=>` dépendait du jour du lancement (29/12).**
+      Trouvé en préparant la publication un 29 : le cas 91 passait le 28.
+      Les neuf ports, depuis la 3.3.0. `tests/garde_calendrier_jour.sh`.
+- [x] **Repli sur la bibliothèque d'un autre logiciel, supprimé (28/12).**
+      Sans son paquet de rendus, sermo prenait une `libmetron-rendu.so.0`
+      installée par Metron. Il ne charge plus que la sienne, par chemin
+      complet.
+- [x] **Relecture indépendante du code des rendus (28/12).** Quatre défauts
+      corrigés : arc d'une jauge à étendue négative sur gtk3 et gtk4, valeur
+      hors étendue ramenée à la borne sur efl1, variable non initialisée sur
+      gtk4, étendue démesurée. Cas 103 et `tests/garde_jauge_etendue.sh`.
+- [x] **La nouveauté n'était pas installable.** Les rendus demandaient une
+      bibliothèque d'un autre projet, publiée nulle part. Elle est maintenant
+      dans sermo (`libsermocore/rendus/metron/`, GPL-2.0-or-later) et livrée
+      par le paquet `libsermo-rendus1`.
+
+- [x] **efl1 : échelles hors de 0 à 100.** `range-min` et `range-max` étaient
+      ignorés ; la valeur rendue était fausse.
+- [x] **qt6 : grandes étendues d'une échelle** (valeur fausse) ; **sdl3 :
+      étendue énorme** (arrêt sur une assertion).
+- [x] **qt6 : erreur de segmentation à la sortie** après `closewindow:` de la
+      seule fenêtre.
+- [x] **Lanceur de comportement** : un cas dont le programme sort en erreur
+      est refusé, quelles que soient les valeurs affichées.
 
 ## Pilotage de drone (fait en 3.2.0, reste expérimental)
 

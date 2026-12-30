@@ -1,3 +1,26 @@
+sermo (3.4.0-1) unstable; urgency=medium
+
+  * Nouvelle version amont 3.4.0 : rendus facultatifs des
+    jauges (render="gauge", "trend", "ring", "shape"), dessinés par une
+    bibliothèque chargée à la demande ; nombres qui n'étaient
+    plus coupés à 31 caractères ; « save » écrit avec un point (gtk3, gtk4) ;
+    logo de fenêtre porté par le binaire sur sdl3, fltk1, efl1 et lvgl.
+  * Paquet nouveau libsermo-rendus1 : la bibliothèque de rendu
+    (libmetron-rendu.so.0, dans le dossier privé de sermo) et le module des
+    ports sans Cairo (qt6, fltk1, efl1, sdl3, lvgl, html), chargés à la
+    demande. Les huit ports qui dessinent le suggèrent.
+  * Build-Depends : libcairo2-dev et libpango1.0-dev, pour ce module.
+  * <calendar day= month= year=> ne dépend plus du jour du lancement (un 29,
+    30 ou 31, le mois demandé pouvait être ignoré ; défaut de la 3.3.0).
+  * Documentation : le bloc d'installation à copier s'arrête à la première
+    vérification manquée (apt n'est plus appelé après une signature refusée
+    ou une somme fausse).
+  * debian/copyright : renvoi à /usr/share/common-licenses/OFL-1.1 au lieu du
+    texte entier de l'OFL (lintian 2.145.0 :
+    copyright-file-contains-full-ofl-license).
+
+ -- s.cage <devel@haplo-dialog.fr>  Wed, 30 Dec 2026 12:00:00 +0100
+
 sermo (3.3.0-1) unstable; urgency=medium
 
   * Nouvelle version amont 3.3.0 : audit complet ; les sept ports sans GTK

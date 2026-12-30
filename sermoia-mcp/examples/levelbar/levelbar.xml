@@ -1,0 +1,12 @@
+<!-- Barre de niveau (jauge) ordinaire : une valeur entre range-min et range-max.
+     Pour la dessiner en cadran ou en courbe, voir le sujet « jauges ». -->
+<window title="Barre de niveau" width-request="360">
+  <vbox spacing="8">
+    <text><label>Occupation du disque (%) :</label></text>
+    <levelbar range-min="0" range-max="100">
+      <variable>NIVEAU</variable>
+      <default>62</default>
+    </levelbar>
+    <button ok></button>
+  </vbox>
+</window>

@@ -126,6 +126,10 @@ GtkWidget *widget_frame_create(AttributeSet *Attr, tag_attr *attr, gint Type)
                 else if (ch > besoin) besoin = ch;
             }
             besoin += 4;
+            /* Une boîte dessinée en anneau ou en forme : sa hauteur à elle,
+             * pas celle de ses barres. */
+            SermoFlex *sfx = dynamic_cast<SermoFlex *>(child);
+            if (sfx && sfx->hauteur_imposee() > 0) besoin = sfx->hauteur_imposee() + 4;
         } else if (cg && cg->children() > 0) {
             besoin = child->h();   /* autre groupe (onglets…) : sa hauteur */
         } else {

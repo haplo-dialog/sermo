@@ -16,7 +16,8 @@
 # Usage :  run.sh <binaire-sermo>        (ou SERMO_BIN=<binaire> run.sh)
 # Env   :  CAS=<dossier cas>   (défaut : le corpus partagé sous sermo-backend-qt6)
 #          TIMEOUT=<s>         (défaut : 20)
-# Codes :  0 = parité (tout au vert) · 1 = écart/blocage · 77 = binaire ou
+# Codes :  0 = parité (tout au vert) · 1 = écart, blocage ou sortie en erreur ·
+#          77 = binaire ou
 #          outil (xvfb) absent, rien vérifié.
 
 set -u
@@ -57,7 +58,7 @@ fi
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 echo "Banc comportement — binaire : $BIN"
 
-n=0; ok=0; diff=0; hang=0
+n=0; ok=0; diff=0; hang=0; plante=0
 for x in "$CAS"/*.xml; do
     [ -f "$x" ] || continue
     nom=$(basename "$x" .xml)
@@ -90,6 +91,14 @@ for x in "$CAS"/*.xml; do
         printf 'BLOQUÉ  %-22s (timeout %ss — le dialogue ne s est pas fermé)\n' "$nom" "$TIMEOUT"
         hang=$((hang + 1)); continue
     fi
+    # Un programme qui affiche les bonnes valeurs PUIS sort en erreur (assertion,
+    # erreur mémoire, code d'échec) n'est pas au vert : jusqu'à la 3.4.0 seul le
+    # code 124 était regardé. Tous les cas sortent par 0 sur les neuf ports.
+    if [ "$rc" -ne 0 ]; then
+        printf 'PLANTÉ  %-22s (code de sortie %s — les valeurs affichées ne comptent pas)\n' "$nom" "$rc"
+        tail -n 2 "$TMP/err" 2>/dev/null | cut -c1-160 | sed 's/^/  erreur : /'
+        plante=$((plante + 1)); continue
+    fi
     if diff -q "$att" "$TMP/out" >/dev/null 2>&1; then
         printf 'ok      %-22s\n' "$nom"; ok=$((ok + 1))
     else
@@ -105,7 +114,7 @@ if [ "$n" -eq 0 ]; then
     echo "ÉCHEC : aucun cas joué — le corpus est vide ou cassé." >&2
     exit 1
 fi
-printf '%s cas · %s au vert · %s en écart · %s bloqué(s).\n' "$n" "$ok" "$diff" "$hang"
+printf '%s cas · %s au vert · %s en écart · %s bloqué(s) · %s sorti(s) en erreur.\n' "$n" "$ok" "$diff" "$hang" "$plante"
 if [ "$ok" -eq "$n" ]; then
     echo "PARITÉ atteinte : $base rend les mêmes valeurs que l étalon gtk3sermo."
     exit 0

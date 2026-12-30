@@ -292,6 +292,29 @@ défaut rien n'est modifié : la commande est affichée (`à blanc : …`) ;
   - ports : htmlsermo conseillé (SERMO_HTML_MODE=serve, posé par défaut) ; tout autre port en fenêtre ; terminal : rien de perdu
 
 
+### Supervision, tableaux de bord (`13-supervision`)
+
+- **`examples/metiers/13-supervision/1-etat-machine.sh`** — voir d'un coup d'œil la charge, la mémoire et le disque d'une machine, savoir si un seuil est passé, garder le relevé
+  - enrobe : lecture de /proc/loadavg et /proc/meminfo ; nproc ; df ; tee -a (relevés CSV)
+  - ports : gtk3sermo conseillé ; lvglsermo sur un écran dédié ; ncursessermo par SSH ; terminal : les trois cadrans deviennent trois barres de caractères ; les valeurs sont les mêmes
+
+- **`examples/metiers/13-supervision/2-latence-reseau.sh`** — suivre le temps de réponse d'un hôte pendant qu'on travaille sur le réseau, et voir tout de suite un passage au-dessus du seuil
+  - enrobe : ping (un paquet par tour, lecture seule)
+  - ports : gtk3sermo ou qt6sermo conseillés ; lvglsermo sur un écran dédié ; terminal : la courbe devient une barre de caractères : on voit la dernière valeur, plus l'évolution
+
+- **`examples/metiers/13-supervision/3-occupation-dossier.sh`** — savoir ce qui remplit un dossier : la part de chacun de ses plus gros sous-dossiers, d'un coup d'œil
+  - enrobe : du (lecture seule, sans changer de système de fichiers)
+  - ports : gtk3sermo ou qt6sermo conseillés ; htmlsermo pour une page à envoyer ; terminal : l'anneau devient une barre par sous-dossier ; la liste et les tailles restent
+
+- **`examples/metiers/13-supervision/4-profil-serveur.sh`** — comparer six ressources d'un serveur sur une seule figure, pour voir laquelle approche de sa limite, et garder le profil du jour
+  - enrobe : lecture de /proc/loadavg, /proc/meminfo et /proc/sys/fs/file-nr ; nproc ; df ; tee -a (profils CSV)
+  - ports : gtk3sermo ou qt6sermo conseillés ; ncursessermo par SSH ; terminal : la figure devient six barres de caractères, une par ressource ; les valeurs sont les mêmes
+
+- **`examples/metiers/13-supervision/5-cuve-automate.sh`** — suivre la température d'une cuve lue sur un automate, voir si elle sort de sa plage et comment elle a évolué, sans rien écrire vers l'automate
+  - enrobe : la balise <input modbus> de sermo (paquet sermo-source-modbus), lecture seule
+  - ports : lvglsermo sur un écran d'atelier ; gtk3sermo ou qt6sermo au bureau ; ncursessermo par SSH ; terminal : le cadran et la courbe deviennent deux barres de caractères : la valeur reste, l'évolution se perd
+
+
 ## Boîtes à outils (examples/boites-a-outils)
 
 Chaque boîte : un `lanceur.sh` qui présente les dix outils, puis rouvre le menu.
@@ -484,4 +507,4 @@ Chaque boîte : un `lanceur.sh` qui présente les dix outils, puis rouvre le men
   - ports : gtk3sermo conseillé ; qt6sermo ; htmlsermo ; terminal : en ncurses, « Ouvrir ce dossier » n'a pas d'effet sans bureau graphique
 
 
-(104 scripts.)
+(109 scripts.)

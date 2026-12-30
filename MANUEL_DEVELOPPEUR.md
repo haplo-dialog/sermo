@@ -98,7 +98,7 @@ commande, voir §11), `sermo_focus.c` (quel widget prend le
 focus à l'ouverture), `sermo_progress.c` (variante neutre seule),
 `sermo_win32.c` (Windows seulement : console, lancement des commandes, objet
 compilé sans le shim),
-+ `gtkdialog_lexer.l` / `gtkdialog_parser.y` (grammaire, source de vérité).
+plus `gtkdialog_lexer.l` / `gtkdialog_parser.y` (grammaire, source de vérité).
 
 ## 3. La frontière cœur ↔ backend
 
@@ -204,7 +204,7 @@ Aucune étape n'avance avec un banc rouge. Les trois portes, pour un binaire
 TIMEOUT=5 bash tests/xml/run_tests.sh <binaire>          # attendu : 55 PASS
 
 # 2. Comportement — les valeurs exportées == celles de l'étalon gtk3sermo
-bash tests/comportement/run.sh <binaire>                 # attendu : 95/95
+bash tests/comportement/run.sh <binaire>                 # attendu : 103/103
 
 # 3. Garde — les valeurs à risque ne repassent pas par le shell
 xvfb-run -a bash tests/garde_echappement_sortie.sh <binaire>        # OK — 6 cas
@@ -217,7 +217,7 @@ l'étalon gtk3sermo. Chaque cas se ferme seul : par un `<timer>` déclenchant
 
 Au-delà des trois portes, le test de réussite d'un port est
 `bash examples/metiers/verifie.sh --ports "<port>"` : il joue chaque dialogue des
-scripts métier et des boîtes à outils (104 scripts, 187 dialogues) et compare les
+scripts métier et des boîtes à outils (109 scripts, 194 dialogues) et compare les
 valeurs à gtk3sermo.
 
 ### Tous les bancs d'un coup — la CI

@@ -195,6 +195,18 @@ case "$MODE" in
         fouiller_historique "$RACINE" "$REF" ;;
     fichiers)
         [ ${#FICHIERS[@]} -gt 0 ] || usage
+        # Un dossier est parcouru : donné tel quel à grep, il n'était pas lu et
+        # le contrôle répondait « OK » sans avoir rien fouillé (vu le 2026-12-28).
+        LISTE=()
+        for f in "${FICHIERS[@]}"; do
+            if [ -d "$f" ]; then
+                while IFS= read -r -d '' g; do LISTE+=("$g"); done < <(find "$f" -type f -print0)
+            elif [ -f "$f" ]; then LISTE+=("$f")
+            else echo "introuvable : $f" >&2; exit 2
+            fi
+        done
+        FICHIERS=("${LISTE[@]}")
+        [ ${#FICHIERS[@]} -gt 0 ] || { echo "ÉCHEC : aucun fichier à fouiller." >&2; exit 1; }
         echo "fouille de ${#FICHIERS[@]} fichier(s) produit(s)"
         fouiller_fichiers "${FICHIERS[@]}" ;;
 esac

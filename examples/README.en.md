@@ -106,7 +106,7 @@ Three complete applications, written by Thunor for gtkdialog (GPL-2.0 or later).
 
 ## Jobs and toolboxes
 
-- `metiers/` — sixty ready-to-run scripts, five per job, and the acceptance test of the ports ([README](metiers/README.en.md)).
+- `metiers/` — sixty-five ready-to-run scripts, five per job, and the acceptance test of the ports ([README](metiers/README.en.md)).
 - `boites-a-outils/` — four boxes (system, server, administrator, user), a launcher and ten tools each ([README](boites-a-outils/README.en.md)).
 
 ## Reading from and writing to the outside

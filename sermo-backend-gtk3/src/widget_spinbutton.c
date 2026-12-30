@@ -133,7 +133,7 @@ gchar *widget_spinbutton_envvar_all_construct(variable *var)
 
 gchar *widget_spinbutton_envvar_construct(GtkWidget *widget)
 {
-	gchar             envvar[32];
+	gchar             envvar[512];
 	gchar             format[8];
 	gchar            *string;
 	gdouble           value;
@@ -324,62 +324,19 @@ void widget_spinbutton_save(variable *var)
 		if ((outfile = sermo_fopen_output(filename))) {
 			digits = gtk_spin_button_get_digits(GTK_SPIN_BUTTON(var->Widget));
 			value = gtk_spin_button_get_value(GTK_SPIN_BUTTON(var->Widget));
-			switch (digits) {
-				case 0:
-					fprintf(outfile, "%.0f", value);
-					break;
-				case 1:
-					fprintf(outfile, "%.1f", value);
-					break;
-				case 2:
-					fprintf(outfile, "%.2f", value);
-					break;
-				case 3:
-					fprintf(outfile, "%.3f", value);
-					break;
-				case 4:
-					fprintf(outfile, "%.4f", value);
-					break;
-				case 5:
-					fprintf(outfile, "%.5f", value);
-					break;
-				case 6:
-					fprintf(outfile, "%.6f", value);
-					break;
-				case 7:
-					fprintf(outfile, "%.7f", value);
-					break;
-				case 8:
-					fprintf(outfile, "%.8f", value);
-					break;
-				case 9:
-					fprintf(outfile, "%.9f", value);
-					break;
-				case 10:
-					fprintf(outfile, "%.10f", value);
-					break;
-				case 11:
-					fprintf(outfile, "%.11f", value);
-					break;
-				case 12:
-					fprintf(outfile, "%.12f", value);
-					break;
-				case 13:
-					fprintf(outfile, "%.13f", value);
-					break;
-				case 14:
-					fprintf(outfile, "%.14f", value);
-					break;
-				case 15:
-					fprintf(outfile, "%.15f", value);
-					break;
-				case 16:
-					fprintf(outfile, "%.16f", value);
-					break;
-				/* Is there much point going beyond 16? */
-				default:
-					fprintf(outfile, "%f", value);
-					break;
+			/* Même écriture que la sortie des variables : g_ascii_formatd, donc un
+			 * point quelle que soit la langue. L'ancien switch de fprintf suivait la
+			 * langue : sous fr_FR, save: écrivait « 2,50 », que <input file> relisait
+			 * « 2.00 » (mesuré le 2026-12-26). La règle des décimales de save: est
+			 * gardée telle quelle : digits de 0 à 16, « %f » au-delà. */
+			{
+				gchar ecrit[512], format[8];
+
+				if (digits <= 16)
+					g_snprintf(format, sizeof(format), "%%.%uf", (guint) digits);
+				else
+					g_snprintf(format, sizeof(format), "%%f");
+				fputs(g_ascii_formatd(ecrit, sizeof(ecrit), format, value), outfile);
 			}
 			fclose(outfile);
 		} else {

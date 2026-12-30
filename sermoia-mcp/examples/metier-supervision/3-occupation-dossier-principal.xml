@@ -1,0 +1,41 @@
+<!-- Script : examples/metiers/13-supervision/3-occupation-dossier.sh (dialogue principal) -->
+<window title="Occupation d'un dossier" default-width="640">
+  <vbox>
+    <text><label>/home/demo — 10410 Mo en tout</label></text>
+    <hbox>
+      <frame label="Parts (le numéro renvoie à la liste)">
+        <hbox render="ring">
+          <levelbar range-min="0" range-max="10410"><variable>PART_1</variable><default>5120</default></levelbar>
+          <levelbar range-min="0" range-max="10410"><variable>PART_2</variable><default>2890</default></levelbar>
+          <levelbar range-min="0" range-max="10410"><variable>PART_3</variable><default>1250</default></levelbar>
+          <levelbar range-min="0" range-max="10410"><variable>PART_4</variable><default>740</default></levelbar>
+          <levelbar range-min="0" range-max="10410"><variable>PART_5</variable><default>410</default></levelbar>
+        </hbox>
+      </frame>
+      <frame label="Sous-dossiers">
+        <grid columns="3" row-spacing="4" column-spacing="12">
+          <text><label>1</label></text>
+          <text><label>Vidéos</label></text>
+          <text><label>5120 Mo</label></text>
+          <text><label>2</label></text>
+          <text><label>Photos</label></text>
+          <text><label>2890 Mo</label></text>
+          <text><label>3</label></text>
+          <text><label>Documents</label></text>
+          <text><label>1250 Mo</label></text>
+          <text><label>4</label></text>
+          <text><label>Téléchargements</label></text>
+          <text><label>740 Mo</label></text>
+          <text><label>5</label></text>
+          <text><label>le reste</label></text>
+          <text><label>410 Mo</label></text>
+        </grid>
+      </frame>
+    </hbox>
+    <hbox>
+      <button><label>Fermer</label><action>exit:fermer</action></button>
+      <button><label>Autre dossier…</label><action>exit:choisir</action></button>
+      <button><label>Actualiser</label><action>exit:actualiser</action></button>
+    </hbox>
+  </vbox>
+</window>

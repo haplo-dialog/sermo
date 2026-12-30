@@ -25,7 +25,7 @@ void sermo_win32_utf8(void)
 {
 	/* sermo lit et écrit de l'UTF-8 (fichiers XML, variables). La locale de
 	 * l'utilisateur donnerait une page de code ANSI (Windows-1252 en
-	 * français), où « à » devient « Ã  ». On garde ses nombres et sa langue,
+	 * français), où « é » devient « Ã© ». On garde ses nombres et sa langue,
 	 * mais les caractères passent en UTF-8, et la console aussi. */
 	setlocale(LC_CTYPE, ".UTF-8");
 	SetConsoleOutputCP(CP_UTF8);

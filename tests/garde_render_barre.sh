@@ -22,7 +22,9 @@ set -u
 BIN="${1:?usage: garde_render_barre.sh /chemin/vers/binaire}"
 [[ -x "$BIN" ]] || { echo "binaire introuvable : $BIN" >&2; exit 2; }
 BIN=$(readlink -f -- "$BIN")
-for t in xvfb-run compare; do command -v "$t" >/dev/null || { echo "outil manquant : $t" >&2; exit 2; }; done
+for t in xvfb-run convert identify; do command -v "$t" >/dev/null || { echo "outil manquant : $t" >&2; exit 2; }; done
+ECART="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/outils/ecart-pixels.sh"
+[[ -x "$ECART" ]] || { echo "outil manquant : $ECART" >&2; exit 2; }
 
 ENV_PRE=()
 case "$(basename -- "$BIN")" in
@@ -44,11 +46,13 @@ for f in zero soixante-cinq; do
 done
 # Compter les pixels qui changent (tolérance de 10 % sur la couleur), pas
 # comparer les fichiers. Mesuré le 2026-10-13 sur gtk3 : barre vraiment
-# dessinée, 141 pixels ; barre restée vide (ancien binaire), 3 pixels de bruit.
-# Seuil : 40.
+# dessinée, 141 ; barre restée vide (ancien binaire), 3 de bruit. Seuil : 40.
+# Ces chiffres d'octobre venaient de « compare -metric AE ». Compté pour de bon
+# le 2026-12-26 : 396 pixels sur gtk3 et gtk4 ; le seuil de 40 est gardé.
 SEUIL=40
-n=$(compare -metric AE -fuzz 10% "$T/zero.png" "$T/soixante-cinq.png" null: 2>&1 | sed 's/[ (].*//')
-n=${n%%.*}
+# Compte par tests/outils/ecart-pixels.sh : « compare -metric AE » ne rend plus un
+# nombre de pixels avec ImageMagick 7.1.2 (voir l'en-tête de l'outil).
+n=$("$ECART" "$T/zero.png" "$T/soixante-cinq.png")
 case "$n" in ''|*[!0-9]*) echo "ECHEC : comparaison impossible ($n)"; exit 1 ;; esac
 if [ "$n" -lt "$SEUIL" ]; then
     echo "ECHEC : entre la barre à 0 % et à 65 %, seuls $n pixels changent (seuil $SEUIL) — la valeur lue n'est pas dessinée"

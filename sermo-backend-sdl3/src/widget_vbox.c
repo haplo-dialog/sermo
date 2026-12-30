@@ -15,6 +15,7 @@
 #include "tag_attributes.h"
 #include "stack.h"
 #include "widget_vbox.h"
+#include "widget_metron.h"
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -64,6 +65,8 @@ void sdl3_box_pack(WidgetNode *box, stackelement *s, tag_attr *attr, int rangee)
 GtkWidget *widget_vbox_create(AttributeSet *Attr, tag_attr *attr, gint Type)
 {
     WidgetNode *node = widget_node_new(WT_VBOX, NULL, "");
+    /* render="ring" ou "shape" : dessiné en texture par render.cpp. */
+    node->metron = sdl_metron_boite_lire(attr);
     /* Le coeur fusionne les enfants en UN element de pile (instruction
      * SUM) : UN SEUL pop, dans l'ordre du document. L'ancienne boucle
      * « pop jusqu'a une sentinelle » provoquait un stack underflow sur

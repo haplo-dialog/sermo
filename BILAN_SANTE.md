@@ -2,34 +2,158 @@
 
 [//]: # (bilan:debut)
 
-## Dernière passe des bancs — commit `ce13364`, le 2026-11-17
+## Dernière passe des bancs — commit `260235c4`, le 2026-12-30
 
 *Bloc écrit par `ci/bilan-md.sh` depuis `_journaux/bilan.json` (`ci/bilan-json.sh`, en fin de
 `ci/bancs.sh`) : ne pas le corriger à la main, rejouer les bancs. Les éditions datées qui
 suivent sont écrites par le mainteneur et gardent leurs chiffres.*
 
 ```sh
-bash ci/bancs.sh          # 345 bancs : 345 verts, 0 en échec
+bash ci/bancs.sh          # 404 bancs : 404 verts, 0 en échec
 ```
 
 ### Par backend
 
-| Backend | XML (55) | Comportement (95) | Durcissement (8) | `--glade-xml` | `<terminal>` | Échappement (6) | Clic (17) | Exemples réels |
+| Backend | XML (55) | Comportement (103) | Durcissement (8) | `--glade-xml` | `<terminal>` | Échappement (6) | Clic (17) | Exemples réels |
 |---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| gtk3 (étalon) | ✅ 55/55 | ✅ 95/95 | ✅ 8/8 | ✅ chargé | ✅ VTE | ✅ 6/6 | ✅ 17/17 | ✅ 74/74 |
-| gtk4 | ✅ 55/55 | ✅ 95/95 | ✅ 8/8 | ✅ chargé | ✅ VTE | ✅ 6/6 | ✅ 17/17 | ✅ 74/74 |
-| qt6 | ✅ 55/55 | ✅ 95/95 | ✅ 8/8 | ✅ refusé | ✅ non promis | ✅ 6/6 | ✅ 17/17 | ✅ 73/73 |
-| fltk1 | ✅ 55/55 | ✅ 95/95 | ✅ 8/8 | ✅ refusé | ✅ non promis | ✅ 6/6 | ✅ 17/17 | ✅ 73/73 |
-| efl1 | ✅ 55/55 | ✅ 95/95 | ✅ 8/8 | ✅ refusé | ✅ non promis | ✅ 6/6 | ✅ 17/17 | ✅ 73/73 |
-| sdl3 | ✅ 55/55 | ✅ 95/95 | ✅ 8/8 | ✅ refusé | ✅ non promis | ✅ 6/6 | ✅ 17/17 | ✅ 73/73 |
-| lvgl | ✅ 55/55 | ✅ 95/95 | ✅ 8/8 | ✅ refusé | ✅ non promis | ✅ 6/6 | ✅ 17/17 | ✅ 73/73 |
-| ncurses | ✅ 55/55 | ✅ 95/95 | ✅ 8/8 | ✅ refusé | ✅ non promis · mot de passe ✅ | — | — | — |
-| html | ✅ 55/55 | ✅ 95/95 | ✅ 8/8 | ✅ refusé | ✅ non promis | ✅ 5/5 | — | — |
+| gtk3 (étalon) | ✅ 55/55 | ✅ 103/103 | ✅ 8/8 | ✅ chargé | ✅ VTE | ✅ 6/6 | ✅ 17/17 | ✅ 74/74 |
+| gtk4 | ✅ 55/55 | ✅ 103/103 | ✅ 8/8 | ✅ chargé | ✅ VTE | ✅ 6/6 | ✅ 17/17 | ✅ 74/74 |
+| qt6 | ✅ 55/55 | ✅ 103/103 | ✅ 8/8 | ✅ refusé | ✅ non promis | ✅ 6/6 | ✅ 17/17 | ✅ 73/73 |
+| fltk1 | ✅ 55/55 | ✅ 103/103 | ✅ 8/8 | ✅ refusé | ✅ non promis | ✅ 6/6 | ✅ 17/17 | ✅ 73/73 |
+| efl1 | ✅ 55/55 | ✅ 103/103 | ✅ 8/8 | ✅ refusé | ✅ non promis | ✅ 6/6 | ✅ 17/17 | ✅ 73/73 |
+| sdl3 | ✅ 55/55 | ✅ 103/103 | ✅ 8/8 | ✅ refusé | ✅ non promis | ✅ 6/6 | ✅ 17/17 | ✅ 73/73 |
+| lvgl | ✅ 55/55 | ✅ 103/103 | ✅ 8/8 | ✅ refusé | ✅ non promis | ✅ 6/6 | ✅ 17/17 | ✅ 73/73 |
+| ncurses | ✅ 55/55 | ✅ 103/103 | ✅ 8/8 | ✅ refusé | ✅ non promis · mot de passe ✅ | — | — | — |
+| html | ✅ 55/55 | ✅ 103/103 | ✅ 8/8 | ✅ refusé | ✅ non promis | ✅ 5/5 | — | — |
 
 Légende : ✅ banc vert · ❌ banc rouge, figé ou qui n'a rien vérifié · — pas de banc pour ce port
 (ncurses est un terminal, html écrit une page) · ? journal présent, verdict non enregistré.
 
 [//]: # (bilan:fin)
+## 3.4.0 — mesuré les 27 et 28/12/2026
+
+Sur l'arbre de la 3.4.0, mêmes commandes. Le dernier passage complet est celui
+du commit `0bcab704` (28/12, de 22 h 20 à 0 h 30), joué avec
+`SERMO_BANC_SANITIZERS=1`. Il vient après une relecture indépendante du code
+des rendus et les corrections qu'elle a amenées (voir plus bas).
+
+- `bash ci/construire.sh` : tout construit — les neuf ports, lvgl léger,
+  sermoia-mcp, les huit programmes d'aide, le module et la bibliothèque de
+  rendus ; **0 avertissement** (cc 16.2.0, cmake 4.4.5).
+- `SERMO_BANC_SANITIZERS=1 bash ci/bancs.sh` complet, le 30/12 sur
+  `260235c4` : **404 bancs, 0 échec** (tableau ci-dessus). Un banc de plus que
+  la veille : `tests/garde_bloc_installer.sh`, qui exécute le bloc
+  d'installation de la documentation avec un faux `apt` (il n'est appelé que
+  si la signature et les sommes sont bonnes). Aucun fichier C n'a changé
+  depuis `1c5af778`.
+- Le 29/12 sur `1c5af778` : 403 bancs, 0 échec. Neuf bancs de plus
+  que la veille (`0bcab704`, 394 bancs, 0 échec) : la garde du calendrier,
+  une par port (`tests/garde_calendrier_jour.sh`). Le 29 décembre, le cas 91
+  du banc de comportement est sorti rouge sur cinq ports : `<calendar day="15"
+  month="2" year="2024">` posait le jour, le mois et l'année un par un, et
+  « février » était refusé tant que le jour courant valait 29, 30 ou 31. Les
+  attributs sont maintenant essayés ensemble ; la garde rejoue le cas à sept
+  dates du système et a été vue rouge avant la correction. Cinq de ces bancs
+  n'existent qu'avec les sanitizers : comportement des neuf ports sous
+  ASan + UBSan, fuites à l'export (ncurses, html) et des widgets (gtk3, gtk4).
+  Sans eux, le même banc en joue 398 (compte déduit, pas rejoué).
+- Passages précédents du même jour, gardés pour mémoire : `9336f836` sans les
+  sanitizers, 378 bancs, 0 échec ; `38f218ca` avec, 386 bancs, 0 échec ;
+  `6c631273` avec, 393 bancs, 0 échec ;
+  `041cd8de` avec, 383 bancs, 1 échec (lvgl, arrêté par UBSan sur le cas 102,
+  corrigé depuis). Onze bancs ont été ajoutés entre midi et la nuit : la
+  bibliothèque de rendu sur gtk3 et gtk4, les fonctions interdites dans son
+  dossier, l'étendue de l'arc sur les sept ports à fenêtre, et les exemples
+  de sermoman-mcp servis par leur nom.
+- Le banc contre ArduPilot Copter simulé (`SERMO_SITL`, hors de ce compte : il
+  ne joue que là où le simulateur est installé) : joué à part le 28/12 sur
+  `9336f836`, vert ; pas rejoué depuis, le code qu'il mesure n'a pas changé.
+- Comportement : **103 cas**, à parité sur les **9 ports sur 9**.
+- Rendus des jauges (`render="gauge"`, `"trend"`, `"ring"`, `"shape"`) : cinq
+  gardes par port sur les sept ports à fenêtre, une sur html ; rejouées sur les
+  binaires ASan + UBSan de `0bcab704` : 36 vertes. La bibliothèque qui dessine
+  est dans le dépôt (`libsermocore/rendus/metron/`) : elle est construite avec
+  les ports, et son propre essai (30 points) passe. sermo ne charge que
+  celle-là, par chemin complet.
+- Scripts métier et boîtes à outils : **109 scripts, 194 dialogues**, joués sur
+  les neuf ports, 0 écart avec gtk3sermo. Cinq de ces scripts, ceux de la
+  supervision, dessinent avec les rendus.
+- Parseur XML : fuzz de 180 s sur les binaires ASan de ncurses et de gtk3
+  (fuzzeur de repli du dépôt, afl absent), sur `0bcab704` : environ
+  29 000 exécutions, aucun plantage, aucun blocage.
+- Paquets : **28** paquets binaires (`debian/control`), dont 21 propres à une
+  architecture ; lintian sans remarque. La bibliothèque et le module de rendus
+  ne sont livrés que par `libsermo-rendus1`, que les ports suggèrent sans en
+  dépendre ; aucun des six ports qui passent par le module ne dépend de Cairo
+  ni de Pango.
+- Exemples : **77 dossiers** dans `examples/`.
+- Programmes d'aide : **8**, inchangés depuis la 3.1.0.
+
+Ce que ces passages ont trouvé, et qui est réglé :
+
+- **une relecture indépendante du code des rendus** (28/12), dont chaque
+  constat a été rejoué avant correction : l'arc d'une jauge restait à zéro
+  quand son étendue commence sous zéro (gtk3, gtk4) ; une jauge ramenait à sa
+  borne une valeur hors de son étendue (efl1, trouvé par le cas 103 écrit
+  pour garder la correction précédente) ; une variable lue sans avoir été
+  remplie (gtk4) ; une étendue dont l'écart déborde. Rien de bloquant, et
+  aucun moyen pour un dialogue de faire charger une bibliothèque de son choix ;
+- **les deux assistants IA ne menaient pas aux rendus** : interrogés pour de
+  vrai (serveurs sortis des paquets), sermoia-mcp répondait à « jauge en arc
+  avec seuils » par des dialogues d'archives et laissait passer
+  `render="camembert"` sans un mot ; sermoman-mcp avait l'exemple des rendus
+  dans ses données sans pouvoir le servir. Corrigé : sujet « jauges »,
+  avertissement de `sermo_check`, exemples servis par leur nom ;
+- **le repli sur la bibliothèque d'un autre logiciel** : sans son paquet de
+  rendus, sermo demandait la bibliothèque par son nom et prenait celle qu'un
+  autre logiciel avait installée. Supprimé : deux lieux, par chemin complet ;
+- un nom interne dans un en-tête livré, que le contrôle de façade ne
+  cherchait pas ; et ce contrôle répondait « OK » sans rien fouiller quand on
+  lui donnait un dossier. Les deux sont corrigés ;
+
+- **les rendus n'étaient pas installables par un tiers** : ils demandaient une
+  bibliothèque d'un autre projet, publiée nulle part. Elle est entrée dans
+  sermo (`38f218ca`) ;
+- le témoin des gardes de rendu chargeait cette bibliothèque pour savoir si
+  elle était là : construite sous ASan, elle ne se charge pas dans un programme
+  ordinaire, et les 29 gardes rendaient « à moitié » sans rien mesurer. Il lit
+  maintenant sa table des symboles (`5a91fe02`) ;
+- le schéma du langage annonçait encore 3.3.0 après le changement de version
+  (un banc rouge) ;
+- `tests/garde_rendus_html.sh` mesurait « module introuvable » en comptant sur
+  son absence du système : rouge à tort dès que `libsermo-rendus1` est
+  installé. Elle cache maintenant le module dans un bac ;
+- six défauts que les gardes ne voyaient pas, vus sur des images rendues par
+  tous les ports : jauge sur fond sombre en thème clair (qt6), image collée à
+  gauche puis mauvais fond dans un cadre (sdl3), anneau écrasé dans un cadre
+  (fltk1), nom des avertissements (html), écran brouillé par la sortie
+  d'erreur (ncurses). Chacun a maintenant sa garde, rouge avant, verte après ;
+- **les échelles, hors de la plage que le banc jouait.** Aucun cas ne sortait
+  de 0 à 100. Le cas 102 (plage au-delà de 100, décalée, négative, 1e18, 1e70)
+  a montré quatre ports en défaut : efl1 ignorait `range-min` et `range-max`
+  (valeur fausse), qt6 rendait une valeur fausse au-delà d'un entier, sdl3
+  s'arrêtait sur une assertion, lvgl faisait un calcul indéfini dans le
+  curseur (valeur juste). Les neuf ports rendent maintenant la même valeur ;
+- **le lanceur du banc de comportement acceptait un programme qui plante** : il
+  ne regardait que les valeurs affichées. Durci (tout code de sortie non nul
+  refuse le cas), il a aussitôt montré une erreur de segmentation de qt6 à la
+  sortie après `closewindow:` de la seule fenêtre, présente depuis la 3.3.0 et
+  verte à chaque banc jusque-là. Corrigée.
+
+Limites de ces mesures :
+
+- efl1 : le redessin de la courbe et des échos **à l'écran** n'est pas mesuré
+  par une garde (la capture d'une fenêtre EFL sous écran virtuel est noire) ;
+  il a été vu à l'œil sur un vrai bureau le 27/12.
+- Les rendus ne sont pas portés sous Windows : barres ordinaires.
+- Le déplacement d'un curseur à la souris sur une échelle à grande étendue
+  (qt6, sdl3, lvgl) n'a pas de garde : seules la valeur posée et la valeur
+  rendue sont mesurées.
+- Le banc complet n'a pas été rejoué sur les binaires extraits des paquets ;
+  les gardes des rendus l'ont été sur gtk3, gtk4 et qt6 installés et sur html
+  extrait.
+- Ces chiffres viennent du poste du mainteneur, pas encore de la CI en ligne.
+
 ## 3.1.0 — mesuré le 18/10/2026
 
 Sur l'arbre de construction de la 3.1.0, mêmes commandes :
@@ -357,7 +481,14 @@ que GTK 4 fait diverger (`gtk_main`/`gtk_socket`/modèle d'évènements retirés
 
 ## Résumé
 
-**3.1.0** (voir la section en tête) : le même XML, le même comportement sur
+**3.4.0** (voir la section en tête) : le même XML, le même comportement sur
+les **neuf ports** (103 cas à parité, mesuré le 29/12/2026), depuis un cœur
+unique et durci ; rendus facultatifs des jauges par un paquet à part, sans
+dépendance nouvelle pour les ports ; huit programmes d'aide durcis ;
+28 paquets binaires ; `ci/bancs.sh` complet, avec ASan et UBSan : 404 bancs,
+0 échec.
+
+**Historique, 3.1.0** — gardé tel quel : le même XML, le même comportement sur
 les **neuf ports** (78 cas à parité, mesuré le 18/10/2026), depuis un cœur
 unique et durci ; huit programmes d'aide durcis ; 27 paquets binaires ;
 `ci/bancs.sh` complet : 262 bancs, 0 échec (passage final de la 3.1.2, 2026-10-19).

@@ -64,6 +64,10 @@
 - [x] **3.3.0** (2026-11-18) : audit complet ; les sept ports sans GTK
       rejoignent l'étalon gtk3 (actions, listes déroulantes, fenêtres) ; le
       lecteur son et vidéo ne meurt plus sous Wayland sans X11.
+- [x] **3.4.0** (2026-12-30) : une jauge dessinée en arc avec des seuils ou en
+      courbe, des jauges en anneau ou en forme libre, par un paquet
+      facultatif ; un grand nombre n'est plus coupé à 31 caractères ; cinq
+      scripts métier de supervision.
 - [ ] **À venir**, reporté de la 3.2.0 : la vidéo dans la fenêtre du dialogue
       sur les sept autres ports, et sous Wayland ailleurs que sur gtk3 ; le
       lecteur son et vidéo essayé dans une vraie session Wayland.

@@ -30,12 +30,100 @@ extern gint project_space_fill;
  * langue du système et écrivait « 0,65 » sous fr_FR — que les navigateurs
  * refusent dans value=, min=, max=, step= (attribut ignoré : barre vide,
  * curseur au début). Quatre tampons tournants : plusieurs nombres par appel. */
+#include "widget_metron.h"
+
 static const char *nb(double v)
 {
     static char t[4][40];
     static int i;
     i = (i + 1) % 4;
     return g_ascii_formatd(t[i], sizeof t[i], "%g", v);
+}
+
+static void html_escape(FILE *out, const char *s);
+
+/* ─── Rendus render="gauge", "ring", "shape" (widget_metron.h) ────────────── */
+
+static int page_sombre(void)
+{
+    const char *d = getenv("SERMO_DARK");
+    return d && d[0] != '0';
+}
+
+/* Écrit l'image du rendu. `texte` : ce que l'image montre, pour qui ne la voit
+ * pas (attribut alt). L'adresse est libérée. */
+static void rendu_ecrire(FILE *out, char *adresse, int largeur, int hauteur, const char *texte)
+{
+    fprintf(out, "<img class=\"sermo-rendu\" width=\"%d\" height=\"%d\" alt=\"", largeur, hauteur);
+    html_escape(out, texte);
+    fputs("\" src=\"", out);
+    fputs(adresse, out);          /* « data:image/png;base64,… » : lettres, chiffres, + / = , ; : */
+    fputs("\">", out);
+    html_metron_liberer(adresse);
+}
+
+/* La jauge en arc. Vrai : écrite. Faux : l'appelant écrit son <progress>. */
+static int rendu_jauge(FILE *out, WidgetNode *n, const char *lbl)
+{
+    char texte[160];
+    int  l = 0, h = 0;
+    char *a;
+
+    if (n->metron != HTML_METRON_ARC)
+        return 0;
+    a = html_metron_jauge(n->state.levelbar.value, n->state.levelbar.min, n->state.levelbar.max,
+                          n->metron_bas, n->metron_haut, page_sombre(), &l, &h);
+    if (!a)
+        return 0;
+    snprintf(texte, sizeof texte, "%s (%s – %s)", nb(n->state.levelbar.value),
+             nb(n->state.levelbar.min), nb(n->state.levelbar.max));
+    if (*lbl) { fputs("<label class=\"sermo-field\">", out); html_escape(out, lbl); fputs(" ", out); }
+    rendu_ecrire(out, a, l, h, texte);
+    if (*lbl) fputs("</label>", out);
+    fputc('\n', out);
+    return 1;
+}
+
+/* L'anneau ou la forme libre d'une boîte de jauges. Vrai : écrit, les enfants
+ * ne le sont pas. Faux : la boîte s'écrit comme d'habitude — autre chose
+ * qu'une <levelbar>, plus de douze jauges ; anneau : une étendue qui ne part
+ * pas de zéro ; forme : moins de trois jauges ou des bornes qui ne font pas
+ * une étendue ; ou dessin refusé par le module. */
+static int rendu_boite(FILE *out, WidgetNode *n)
+{
+    enum { MAX = 12 };
+    const int forme = n->metron == HTML_METRON_FORME;
+    double valeurs[MAX], mins[MAX], maxs[MAX];
+    char   texte[MAX * 44 + 1];
+    size_t pos = 0;
+    int    nb_j = 0, l = 0, h = 0;
+    char  *a;
+
+    if (n->metron != HTML_METRON_ANNEAU && !forme)
+        return 0;
+    for (int i = 0; i < n->child_count; i++) {
+        const WidgetNode *c = n->children[i];
+
+        if (!c || c->type != WT_LEVELBAR || nb_j == MAX)
+            return 0;
+        if (forme ? !(c->state.levelbar.max > c->state.levelbar.min) : c->state.levelbar.min != 0.0)
+            return 0;
+        valeurs[nb_j] = c->state.levelbar.value;
+        mins[nb_j] = c->state.levelbar.min; maxs[nb_j] = c->state.levelbar.max;
+        nb_j++;
+    }
+    if (nb_j < (forme ? 3 : 1))
+        return 0;
+    a = html_metron_boite(n->metron, valeurs, mins, maxs, (unsigned) nb_j, page_sombre(), &l, &h);
+    if (!a)
+        return 0;
+    texte[0] = '\0';
+    for (int i = 0; i < nb_j && pos < sizeof texte - 44; i++)
+        pos += (size_t) snprintf(texte + pos, sizeof texte - pos, "%s%d : %s", i ? ", " : "", i + 1, nb(valeurs[i]));
+    fprintf(out, "<div class=\"sermo-%s\">", n->type == WT_HBOX ? "hbox" : "vbox");
+    rendu_ecrire(out, a, l, h, texte);
+    fputs("</div>\n", out);
+    return 1;
 }
 
 static void html_escape(FILE *out, const char *s)
@@ -512,12 +600,14 @@ static void render_node_corps(FILE *out, WidgetNode *n, int depth)
     }
 
     case WT_VBOX:
+        if (rendu_boite(out, n)) return;         /* render="ring" ou "shape" */
         fprintf(out, "<div class=\"sermo-vbox%s\">\n", n->homogene ? " sermo-homogene" : "");
         render_enfants_boite(out, n, depth);
         fputs("</div>\n", out);
         return;
 
     case WT_HBOX:
+        if (rendu_boite(out, n)) return;         /* render="ring" ou "shape" */
         fprintf(out, "<div class=\"sermo-hbox%s\">\n", n->homogene ? " sermo-homogene" : "");
         render_enfants_boite(out, n, depth);
         fputs("</div>\n", out);
@@ -798,6 +888,7 @@ static void render_node_corps(FILE *out, WidgetNode *n, int depth)
         /* <progressbar> : une fraction 0..1 (state.progress, écrite par
          * widget_progressbar.c) ; <levelbar> : une valeur entre min et max
          * (state.scale). Les deux partagent une union : lire le bon membre. */
+        if (n->type == WT_LEVELBAR && rendu_jauge(out, n, lbl)) return;   /* render="gauge" */
         double val = n->type == WT_PROGRESSBAR ? n->state.progress.value : n->state.scale.value;
         double mx = n->type == WT_PROGRESSBAR ? 1.0
                   : (n->state.scale.max > n->state.scale.min) ? n->state.scale.max : 1.0;

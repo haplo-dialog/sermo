@@ -1,0 +1,11 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- DESC: une <levelbar> dont l'etendue commence sous zero ou ailleurs qu'a zero, et une valeur hors de son etendue, rendent la valeur recue, la meme sur les neuf ports, avec ou sans render. -->
+<window><vbox>
+<levelbar range-min="-20" range-max="20"><variable>NA</variable><default>-10</default></levelbar>
+<levelbar range-min="-20" range-max="20" render="gauge"><variable>NB</variable><default>-10</default></levelbar>
+<levelbar range-min="50" range-max="150"><variable>NC</variable><default>75</default></levelbar>
+<levelbar range-min="-20" range-max="20"><variable>ND</variable><default>-99</default></levelbar>
+<levelbar range-min="-20" range-max="-5"><variable>NE</variable><default>-7</default></levelbar>
+<levelbar range-min="0" range-max="10"><variable>NF</variable><input>echo 55</input></levelbar>
+<levelbar range-min="5" range-max="10" render="gauge"><variable>NG</variable><input>echo 1</input></levelbar>
+<timer visible="false"><variable>_T</variable><action>exit:fin</action></timer></vbox></window>

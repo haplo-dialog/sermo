@@ -20,6 +20,7 @@
 #include "tag_attributes.h"
 #include "stack.h"
 #include "widget_hbox.h"
+#include "widget_metron.h"
 #include "widget_vbox.h"
 #include <stdlib.h>
 #include <string.h>
@@ -46,7 +47,10 @@ GtkWidget *widget_hbox_create(AttributeSet *Attr, tag_attr *attr, gint Type)
     stackelement s = pop();
     efl_boite_ranger(box, &s, 1, attr);
     evas_object_show(box);
-    return (GtkWidget *)box;
+    /* render="ring" ou "shape" : une image à la place des barres quand le
+     * dessin est possible (widget_metron.h). */
+    return (GtkWidget *)efl_metron_boite(box, (Evas_Object **)s.widgets, s.widgettypes,
+                                         s.nwidgets, attr);
 }
 
 gchar *widget_hbox_envvar_construct(GtkWidget *w) { return g_strdup(""); }

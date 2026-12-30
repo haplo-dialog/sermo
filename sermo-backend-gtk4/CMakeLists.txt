@@ -98,7 +98,9 @@ target_link_options(gtk4sermo PRIVATE
   -pie -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack
   ${SERMO_CET_LIEN}
   ${SERMO_FLOT_CONTROLE} -fstack-protector-strong -fstack-clash-protection)
-target_link_libraries(gtk4sermo ${SERMOCORE_LINK_LIBRARIES} ${GTK4_LIBRARIES} ${VTE_LIBRARIES})
+target_link_libraries(gtk4sermo ${SERMOCORE_LINK_LIBRARIES} ${GTK4_LIBRARIES} ${VTE_LIBRARIES}
+  ${CMAKE_DL_LIBS}    # dlopen de la bibliothèque de rendu, facultative (render="gauge", render="ring")
+  m)                  # cos et sin : place des numéros sur l'anneau
 target_link_directories(gtk4sermo PRIVATE ${GTK4_LIBRARY_DIRS} ${VTE_LIBRARY_DIRS})
 
 
@@ -109,6 +111,11 @@ target_link_directories(gtk4sermo PRIVATE ${GTK4_LIBRARY_DIRS} ${VTE_LIBRARY_DIR
 # désigner le binaire dans _build/. debian/rules pose ces mêmes fichiers de son
 # côté : les deux chemins livrent désormais la même chose.
 set(PACKAGE_VERSION "${PROJECT_VERSION}")
+# La bibliothèque de rendu des jauges (render="gauge", "trend", "ring", "shape"),
+# chargée à la demande : construite à côté du binaire, installée à part.
+include(${CMAKE_CURRENT_SOURCE_DIR}/../libsermocore/rendus/metron.cmake)
+sermo_metron_chemin(gtk4sermo)
+
 install(TARGETS gtk4sermo DESTINATION bin)
 
 # Page de manuel propre au port, substituée depuis son modèle.

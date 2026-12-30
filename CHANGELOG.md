@@ -7,6 +7,169 @@ La **2.7.3 est la première version 2.x publiée** ; les 2.7.4, 2.7.5, 2.7.7 et 
 restées internes ; elles sont décrites ci-dessous pour garder la trace de ce qui a
 changé depuis la 1.x. Pour passer de la 1.x à la 2.x : [MIGRATION.md](MIGRATION.md).
 
+## [3.4.0] — 2026-12-30
+
+### Ajouté
+
+- **Rendus facultatifs des jauges, par une bibliothèque de rendu à part.**
+  Quatre attributs de présentation, sans balise nouvelle :
+  - `<levelbar render="gauge">` : la jauge en arc, avec `threshold-low` et
+    `threshold-high` (zones marquées ; au-delà d'un seuil, autre teinte **et**
+    triangle sous la valeur) ;
+  - `<levelbar render="trend">` : la courbe des dernières valeurs, un point par
+    `refresh` (`trend-points`, 60 par défaut) ; l'axe compte des `refresh`, pas
+    des secondes ;
+  - `<hbox render="ring">` ou `<vbox render="ring">` autour de jauges : un
+    anneau, une part par jauge, total au centre, numéro et valeur en légende ;
+  - `<hbox render="shape">` ou `<vbox render="shape">` autour de 3 à 12 jauges :
+    une forme libre, un axe par jauge ramené à sa propre étendue, un point à la
+    valeur exacte sur chaque axe ; `shape-echoes` (0 à 5) garde les formes
+    précédentes, estompées.
+
+  Le dessin vient de `libmetron-rendu`, une petite bibliothèque (Cairo et GLib
+  seuls) écrite pour Metron, du même auteur, et placée dans sermo sous
+  GPL-2.0-or-later (`libsermocore/rendus/metron/`). Elle est livrée par le
+  paquet facultatif `libsermo-rendus1`, dans le dossier privé de sermo ; aucun
+  port n'y est lié, elle n'est chargée que si un dialogue la demande. Sans ce
+  paquet, avec `SERMO_NO_METRON=1`, ou si le contenu ne s'y prête pas : la barre
+  ordinaire, au pixel près. **La valeur rendue ne dépend jamais du dessin.**
+  gtk3 et gtk4 dessinent eux-mêmes ; qt6, fltk1, efl1, sdl3, lvgl et html
+  passent par un module à part, `libsermo-rendus.so.1` (paquet
+  `libsermo-rendus1`), chargé lui aussi à la demande : aucun de ces binaires
+  n'est lié à Cairo ni à Pango. html ne dessine que la jauge, l'anneau et la
+  forme (une page ne reçoit aucun `refresh`). ncurses garde ses barres.
+- **Scripts métier : un treizième métier, la supervision**
+  (`examples/metiers/13-supervision/`). Cinq scripts qui servent à un vrai
+  travail et dessinent leurs mesures : état d'une machine en trois cadrans à
+  seuil, latence réseau en courbe, occupation d'un dossier en anneau, profil
+  d'un serveur en figure à six axes, température d'une cuve lue sur un
+  automate Modbus en cadran et en courbe. Comme les soixante autres, ils sont
+  joués sur les neuf ports par `examples/metiers/verifie.sh` : les rendus
+  entrent ainsi dans le test de réussite des ports. Soixante-cinq scripts.
+- **Exemples Modbus, OPC UA et drone** : `MODBUS_RENDU`, `OPCUA_RENDU`,
+  `MAVLINK_RENDU` (`gauge` ou `trend`) dessinent leurs jauges en cadran ou en
+  courbe.
+- **Assistants IA, au niveau des rendus.** `sermoia-mcp` : un sujet `jauges`
+  dans le catalogue (arc avec seuils, courbe, anneau, forme) et un sujet
+  `levelbar`, trouvés en mots courants ; `sermo_check` avertit d'une valeur de
+  `render` inconnue ou posée sur une balise qui ne la lit pas (sermo l'analyse
+  sans erreur et dessine sans rendu). `sermoman-mcp` : `sermo_example` sert
+  chaque script d'un dossier par son nom (`showcase/06-rendus`) et un exemple
+  `levelbar`.
+- **Gardes** : `tests/garde_{jauge,anneau,courbe,forme}_metron.sh`,
+  `tests/garde_rendus_html.sh`, `tests/garde_nombres_gtk.sh`,
+  `tests/garde_icone_fenetre.sh`, `tests/garde_metron_bibliotheque.sh`,
+  `tests/garde_jauge_etendue.sh`, `tests/garde_calendrier_jour.sh` ; cas de
+  comportement 96 à 103.
+
+### Corrigé
+
+- **Le bloc d'installation à copier pouvait installer sans avoir vérifié**
+  (README, manuel utilisateur, site). Ses commandes s'enchaînaient sans
+  condition : `sudo apt install` partait même après un téléchargement manqué,
+  une signature refusée ou une somme fausse. Le bloc travaille maintenant dans
+  un dossier neuf, exige la signature de la clé dont l'empreinte est sur sa
+  ligne `E=`, vérifie que chaque paquet a sa somme dans la liste signée, et
+  s'arrête à la première vérification manquée. Une ligne `P=` dit quoi
+  installer : un port seul, ou la commande `gtkdialog` avec le port GTK 3 et
+  `sermo-doc` qu'elle exige (le conseil « remplacez `gtk3` par `qt6` » laissait
+  `sermo-gtkdialog` dans la commande). `tests/garde_bloc_installer.sh` exécute
+  chaque bloc publié, avec un faux `curl`, un faux `sudo` et de vraies clés
+  d'essai : `apt` une fois quand tout est bon, jamais dans six cas d'échec.
+  Relevé par une relecture avant publication.
+
+- **`<calendar day= month= year=>` dépendait du jour du lancement** (les neuf
+  ports ; défaut présent dans la 3.3.0). Sans `<default>`, le calendrier part
+  de la date du jour, et les trois attributs étaient appliqués un à un : un
+  29, 30 ou 31, `day="3" month="1" year="2025"` rendait le 3 décembre 2025,
+  « février » étant refusé avant que le jour soit lu. Les attributs donnés
+  sont maintenant essayés ensemble d'abord. Le cas de comportement 91 le
+  mesurait, mais seulement à la date du banc : vert jusqu'au 28, rouge
+  ensuite. Garde `tests/garde_calendrier_jour.sh`, qui le joue à sept dates.
+
+- **Jauge en arc, étendue sous zéro** (gtk3, gtk4) : de -20 à 20, l'arc
+  restait à zéro, parce que GtkLevelBar refuse une borne négative et que le
+  dessin lisait les bornes sur le widget. La valeur rendue était juste. Le
+  dessin lit maintenant les bornes du XML ; garde
+  `tests/garde_jauge_etendue.sh`.
+- **Valeur d'une jauge hors de son étendue** (efl1) : de 0 à 10, une valeur
+  de 55 sortait « 10 », quand les huit autres ports rendent « 55 ». efl1 rend
+  maintenant la valeur reçue ; cas de comportement 103.
+- **Bibliothèque de rendu : la sienne seulement.** sermo la cherche en deux
+  lieux, par chemin complet : son dossier privé, puis le dossier de son
+  programme. Elle n'est plus demandée par son seul nom au chargeur du
+  système : ni `LD_LIBRARY_PATH`, ni une bibliothèque du même nom installée
+  par un autre logiciel ne la remplacent.
+- **`<levelbar>` sans attribut** (gtk4) : une variable était lue sans avoir
+  été remplie. Sans effet dans les binaires construits, mais indéfini.
+- **Étendue démesurée** (de -1e308 à 1e308) : l'écart déborde ; la jauge en
+  arc, la courbe et la forme refusent maintenant de dessiner au lieu de
+  calculer une position sans valeur.
+
+- **Nombres coupés** : la valeur d'une échelle ou d'un compteur passait par un
+  tampon de 32 octets ; un grand nombre à beaucoup de décimales sortait coupé à
+  31 caractères. Tampon porté à 512 sur les neuf ports. C'est la taille
+  retenue en amont par László Pere, auteur de gtkdialog, dans son dépôt
+  gtkdialog3 (commit `9506cad`, publié en octobre 2026 : 32 octets portés à
+  512, `snprintf`) : sermo en avait repris les autres corrections, pas
+  celle-ci.
+- **`save` et la langue** (gtk3, gtk4) : `save` d'une échelle, d'un compteur ou
+  d'une `<levelbar>` écrivait « 2,50 » en français, relu « 2.00 ». Il écrit
+  maintenant avec un point, comme la sortie des variables.
+- **Logo de fenêtre** : sdl3, fltk1 et efl1 cherchaient leur icône dans le
+  thème d'icônes, sous le nom du port puis sous son ancien nom ; une vieille
+  icône restée sur le poste passait devant le logo, et lvgl n'en posait
+  aucune. Les quatre portent maintenant le logo dans leur binaire, comme qt6.
+- **Mesure des gardes d'image** : `compare -metric AE` ne rend plus un nombre
+  de pixels avec ImageMagick 7.1.2 ; les gardes comptent par
+  `tests/outils/ecart-pixels.sh`.
+- **Manuels** : un « + » en début de ligne devenait une puce de liste dans
+  `MANUEL_DEVELOPPEUR.md` et `PACKAGING.md`.
+- **Échelles hors de 0 à 100 sur efl1** : `<hscale>` et `<vscale>` n'y lisaient
+  que les anciens noms `min`, `max`, `step` ; `range-min`, `range-max` et
+  `range-step` étaient ignorés. Toute échelle qui sortait de 0..100 rendait
+  une valeur fausse : 250 dans 200..300 devenait 100. Aucun cas du banc ne
+  sortait de cette plage.
+- **Grandes étendues d'une échelle** : sur qt6, dont le curseur est un entier,
+  la valeur était fausse dès que l'étendue dépassait ce qu'un entier tient
+  (−2147483648 pour 250 milliards) ; la valeur réelle est maintenant gardée à
+  part. Sur sdl3, une étendue au-delà de 3,4e38 (`range-max="1e70"`) arrêtait
+  le programme sur une assertion ; ses échelles travaillent en double. Sur
+  lvgl, la valeur rendue était juste, mais l'axe entier du curseur débordait
+  (comportement indéfini, vu par UBSan) ; il est ramené. Cas de comportement
+  102, joué sur les neuf ports.
+- **qt6 : erreur de segmentation à la sortie après `closewindow:` de la seule
+  fenêtre.** Les valeurs étaient écrites, puis le programme plantait pendant
+  son arrêt, hors écran comme sur un serveur X ; présent depuis la 3.3.0.
+- **Le banc de comportement acceptait un programme qui plante.** Il ne
+  regardait le code de sortie que pour le délai dépassé : des valeurs justes
+  suivies d'une assertion ou d'une erreur mémoire passaient au vert. Tout code
+  de sortie non nul refuse maintenant le cas (« PLANTÉ »). C'est ce
+  durcissement qui a trouvé le défaut de qt6 ci-dessus. Garde :
+  `tests/garde_lanceur_comportement.sh`.
+- **Écran de ncurses brouillé** : la sortie d'erreur est le terminal où
+  l'écran se dessine ; les messages de sermo (« contient de la syntaxe
+  shell », à chaque `refresh`) et les erreurs des commandes lancées
+  s'écrivaient par-dessus. Tant que l'écran est ouvert, elle est retenue ; à
+  la fermeture, tout ce qui a été retenu est écrit, sur l'écran normal (la
+  fin seulement au-delà de 64 Kio, et c'est dit). Avec `2>fichier`, rien
+  n'est retenu. Un arrêt brutal rend aussi ce qui était retenu. Windows :
+  inchangé. Garde : `tests/garde_ncurses_erreurs.sh`.
+- **Avertissements de html** : `htmlsermo` signait ses messages
+  « [sdl3dialog] », nom recopié d'un autre port ; il signe « [htmlsermo] ».
+
+### Paquets
+
+- Dépendances de construction : `libcairo2-dev` et `libpango1.0-dev` (pour le
+  module seulement).
+- Paquet nouveau : `libsermo-rendus1`. Il livre la bibliothèque de rendu
+  (`libmetron-rendu.so.0`, dans `<libdir>/sermo/`) et le module des ports sans
+  Cairo. Les huit ports qui dessinent le suggèrent. Aucune dépendance dure.
+- `debian/copyright` ne recopie plus le texte de la licence OFL 1.1 (polices
+  embarquées avec LVGL) : il renvoie à `/usr/share/common-licenses/OFL-1.1`,
+  comme pour la GPL. lintian 2.145.0 fait de la recopie une erreur ; les
+  fichiers de licence de l'amont restent entiers dans les sources.
+
 ## [3.3.0] — 2026-11-18
 
 ### Corrigé

@@ -16,6 +16,7 @@
 #include "gtkdialog.h"
 #include "attributes.h"
 #include "automaton.h"
+#include "widget_metron.h"
 #include "widgets.h"
 #include "tag_attributes.h"
 #include "stack.h"
@@ -39,7 +40,8 @@
  * La répartition elle-même est faite par SermoFlex (widgets.cpp). */
 GtkWidget *widget_hbox_create(AttributeSet *Attr, tag_attr *attr, gint Type)
 {
-    SermoFlex *flex = new SermoFlex(0, 0, 800, 30, Fl_Flex::ROW);
+    /* render="ring" ou "shape" : widget_metron.h */
+    SermoFlex *flex = sermo_flex_creer(0, 0, 800, 30, Fl_Flex::ROW, attr);
     flex->end();
     int spacing = 4;
     if (attr) {
@@ -93,6 +95,7 @@ GtkWidget *widget_hbox_create(AttributeSet *Attr, tag_attr *attr, gint Type)
     if (added > 1) natw += spacing * (added - 1);
     flex->natural_w(natw);
     if (hmax > 0) flex->size(800, hmax);
+    sermo_flex_installer(flex);
     return (GtkWidget *)flex;
 }
 

@@ -207,7 +207,7 @@ binary:
 TIMEOUT=5 bash tests/xml/run_tests.sh <binary>           # expected: 55 PASS
 
 # 2. Behaviour — exported values == those of the gtk3sermo reference
-bash tests/comportement/run.sh <binary>                  # expected: 95/95
+bash tests/comportement/run.sh <binary>                  # expected: 103/103
 
 # 3. Guard — values at risk do not go back through the shell
 xvfb-run -a bash tests/garde_echappement_sortie.sh <binary>        # OK — 6 cases
@@ -220,7 +220,7 @@ gtk3sermo reference. Each case closes by itself: through a `<timer>` firing
 
 Beyond the three gates, the pass test for a port is
 `bash examples/metiers/verifie.sh --ports "<port>"`: it plays every dialog of the
-job scripts and toolboxes (104 scripts, 187 dialogs) and compares the values
+job scripts and toolboxes (109 scripts, 194 dialogs) and compares the values
 with gtk3sermo.
 
 ### Every bench at once — the CI

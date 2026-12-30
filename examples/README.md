@@ -106,7 +106,7 @@ Trois applications complètes, écrites par Thunor pour gtkdialog (GPL-2.0 ou pl
 
 ## Métiers et boîtes à outils
 
-- `metiers/` — soixante scripts prêts à lancer, cinq par métier, et le test de réussite des ports ([README](metiers/README.md)).
+- `metiers/` — soixante-cinq scripts prêts à lancer, cinq par métier, et le test de réussite des ports ([README](metiers/README.md)).
 - `boites-a-outils/` — quatre boîtes (système, serveur, administrateur, utilisateur), un lanceur et dix outils chacune ([README](boites-a-outils/README.md)).
 
 ## Lire et écrire vers l'extérieur

@@ -82,7 +82,11 @@ The test checks that the widgets served are those of the file, at the same commi
 | `ir` | boolean | `true`: adds the internal representation read by the parser |
 
 Runs `sermo --print-ir`, which parses without showing or running anything. Returns:
-- `OK — le XML s'analyse (…)` when the parser accepts the XML;
+- `OK — le XML s'analyse (…)` when the parser accepts the XML; followed, when
+  needed, by `AVERTISSEMENT — attribut « render »`: unknown value for its tag
+  (`gauge`, `trend` on `<levelbar>`; `ring`, `shape` on `<hbox>` and `<vbox>`), or a
+  tag that does not read `render`. sermo parses such XML without error and draws
+  without the rendering: without this warning, a wrong value would go unnoticed;
 - otherwise `ERREUR — l'analyseur refuse ce XML.`, followed by the parser's message and
   a hint, with `isError`.
 
@@ -299,11 +303,14 @@ Three families:
 - **dialog patterns**, useful for generation: `formulaire`, `saisie-simple`,
   `confirmation`, `information`, `mot-de-passe`, `cases-a-cocher`, `choix-radio`,
   `zone-texte`, `liste-selection`, `liste-deroulante`, `onglets`, `tableau`, `arbre`;
+  and `jauges`: the four renderings of 3.4.0 (arc gauge with thresholds, trend
+  curve, ring, free shape), found with everyday French words (« cadran »,
+  « courbe », « répartition », « profil »);
 - **widgets**, one minimal dialog per widget: `button`, `checkbox`, `entry`,
   `combobox`, `spinbutton`, `calendar`, `list`, `table`, `tree`, `notebook`, `menu`,
-  `timer`…;
-- **job scripts and toolboxes**: 16 topics (`metier-…` for the 12 jobs, `boite-…`
-  for the 4 toolboxes), 187 dialogs taken from the scripts of `examples/metiers/`
+  `timer`, `levelbar`…;
+- **job scripts and toolboxes**: 17 topics (`metier-…` for the 13 jobs, `boite-…`
+  for the 4 toolboxes), 194 dialogs taken from the scripts of `examples/metiers/`
   and `examples/boites-a-outils/` by `outils/catalogue-metiers.sh`. Each XML names
   its source script in a comment.
 

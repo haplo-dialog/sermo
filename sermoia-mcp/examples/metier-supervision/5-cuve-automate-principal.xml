@@ -1,0 +1,22 @@
+<!-- Script : examples/metiers/13-supervision/5-cuve-automate.sh (dialogue principal) -->
+<window title="Température de la cuve" default-width="640">
+  <vbox>
+    <text><label>Plage admise : de 15 à 60 °C ; l'arc et la courbe changent de teinte en dehors</label></text>
+    <hbox>
+      <frame label="Maintenant (°C, de 0 à 100)">
+        <levelbar render="gauge" range-min="0" range-max="100" threshold-low="15" threshold-high="60"><variable>CUVE</variable><input modbus>tcp://127.0.0.1:5020?esclave=1&amp;registre=1&amp;diviseur=10</input></levelbar>
+      </frame>
+      <frame label="Dernières lectures">
+        <levelbar render="trend" trend-points="90" range-min="0" range-max="100" threshold-low="15" threshold-high="60"><variable>CUVE_COURBE</variable><input modbus>tcp://127.0.0.1:5020?esclave=1&amp;registre=1&amp;diviseur=10</input></levelbar>
+      </frame>
+    </hbox>
+    <timer interval="2" visible="false">
+      <variable>TOUR</variable>
+      <action>refresh:CUVE</action>
+      <action>refresh:CUVE_COURBE</action>
+    </timer>
+    <hbox>
+      <button><label>Fermer</label><action>exit:fermer</action></button>
+    </hbox>
+  </vbox>
+</window>

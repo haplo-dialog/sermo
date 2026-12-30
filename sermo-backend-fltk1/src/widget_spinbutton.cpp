@@ -102,7 +102,7 @@ gchar *widget_spinbutton_envvar_construct(GtkWidget *widget)
     int d = 0;
     const char *f = sp->format();
     if (f && f[0] == '%' && f[1] == '.') d = atoi(f + 2);
-    char buf[64], format[8];
+    char buf[512], format[8];
     snprintf(format, sizeof(format), "%%.%df", d);
     return g_strdup(g_ascii_formatd(buf, sizeof buf, format, sp->value()));
 }

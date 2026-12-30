@@ -132,7 +132,9 @@ target_link_options(gtk3sermo PRIVATE
 
 target_link_libraries(gtk3sermo
   ${SERMOCORE_LINK_LIBRARIES}   # cœur via pkg-config (variante gtk, lien statique)
-  ${GTK3_LIBRARIES} ${VTE_LIBRARIES} ${LAYER_SHELL_LIBRARIES})
+  ${GTK3_LIBRARIES} ${VTE_LIBRARIES} ${LAYER_SHELL_LIBRARIES}
+  ${CMAKE_DL_LIBS}    # dlopen de la bibliothèque de rendu, facultative (render="gauge", render="ring")
+  m)                  # cos et sin : place des numéros sur l'anneau
 target_link_directories(gtk3sermo PRIVATE ${GTK3_LIBRARY_DIRS} ${VTE_LIBRARY_DIRS} ${LAYER_SHELL_LIBRARY_DIRS})
 
 
@@ -143,6 +145,11 @@ target_link_directories(gtk3sermo PRIVATE ${GTK3_LIBRARY_DIRS} ${VTE_LIBRARY_DIR
 # désigner le binaire dans _build/. debian/rules pose ces mêmes fichiers de son
 # côté : les deux chemins livrent désormais la même chose.
 set(PACKAGE_VERSION "${PROJECT_VERSION}")
+# La bibliothèque de rendu des jauges (render="gauge", "trend", "ring", "shape"),
+# chargée à la demande : construite à côté du binaire, installée à part.
+include(${CMAKE_CURRENT_SOURCE_DIR}/../libsermocore/rendus/metron.cmake)
+sermo_metron_chemin(gtk3sermo)
+
 install(TARGETS gtk3sermo DESTINATION bin)
 
 # Page de manuel propre au port, substituée depuis son modèle.

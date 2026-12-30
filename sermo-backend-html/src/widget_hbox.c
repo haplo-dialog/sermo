@@ -15,6 +15,7 @@
 #include "tag_attributes.h"
 #include "stack.h"
 #include "widget_hbox.h"
+#include "widget_metron.h"
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -22,6 +23,8 @@
 GtkWidget *widget_hbox_create(AttributeSet *Attr, tag_attr *attr, gint Type)
 {
     WidgetNode *node = widget_node_new(WT_HBOX, NULL, "");
+    /* render="ring" ou "shape" : une image dans la page, si le module est là. */
+    node->metron = html_metron_boite_lire(attr);
     /* homogeneous="true" : chaque enfant reçoit une case de même taille
      * (lecture de l'étalon : true, yes ou 1). */
     const char *h = attr ? get_tag_attribute(attr, "homogeneous") : NULL;

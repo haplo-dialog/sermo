@@ -81,7 +81,7 @@ gchar *widget_vscale_envvar_construct(GtkWidget *widget)
      * nombre de décimales demandé par l'attribut digits= — et SANS que la
      * locale décide du séparateur (« 3,5 » sous fr_FR sinon). Ce port rendait
      * « %g », qui ignore digits. */
-    gchar   tampon[32], format[8];
+    gchar   tampon[512], format[8];
     gint    digits = gtk_scale_get_digits(GTK_SCALE(widget));
     gdouble value  = gtk_range_get_value(GTK_RANGE(widget));
 
@@ -157,7 +157,19 @@ void widget_vscale_save(variable *var)
         act = attributeset_get_next(&element, var->Attributes, ATTR_OUTPUT);
     }
     if (filename && (outfile = sermo_fopen_output(filename))) {
-        fprintf(outfile, "%g\n", gtk_range_get_value(GTK_RANGE(var->Widget)));
+        /* Comme save: d'une <hscale>, que l'étalon gtk3 partage avec <vscale> :
+         * la valeur seule, avec les décimales de digits= (0 à 16, « %f »
+         * au-delà) et un point quelle que soit la langue. Ce port écrivait
+         * « %g » suivi d'un saut de ligne, qui suit la langue et ignore digits. */
+        gchar ecrit[512], format[8];
+        gint  digits = gtk_scale_get_digits(GTK_SCALE(var->Widget));
+
+        if (digits >= 0 && digits <= 16)
+            g_snprintf(format, sizeof(format), "%%.%df", digits);
+        else
+            g_snprintf(format, sizeof(format), "%%f");
+        fputs(g_ascii_formatd(ecrit, sizeof(ecrit), format,
+            gtk_range_get_value(GTK_RANGE(var->Widget))), outfile);
         fclose(outfile);
     }
 }

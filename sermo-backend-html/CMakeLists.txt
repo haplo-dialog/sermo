@@ -114,6 +114,12 @@ target_link_options(htmlsermo PRIVATE
 target_link_libraries(htmlsermo PRIVATE
   ${SERMOCORE_LINK_LIBRARIES})     # cœur via pkg-config (variante neutre, lien statique)
 
+# ─── Module de rendus, chargé à la demande (render="gauge", "ring", "shape") ─
+# htmlsermo n'est lié ni à Cairo, ni à Pango, ni à GLib, et le reste : voir
+# libsermocore/rendus/module.cmake et src/widget_metron.c.
+set(SERMO_RENDUS_PORT htmlsermo)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../libsermocore/rendus/module.cmake)
+
 # ─── Installation ─────────────────────────────────────────────────────────────
 set(PACKAGE_VERSION "${PROJECT_VERSION}")
 install(TARGETS htmlsermo DESTINATION bin)

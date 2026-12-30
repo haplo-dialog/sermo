@@ -30,6 +30,9 @@
  * TTF du système (DejaVu Sans) ; à défaut, Montserrat 14.
  */
 #include "lvgl.h"
+#include "src/misc/cache/instance/lv_image_cache.h"   /* lv_image_cache_drop */
+#include "widget_metron.h"
+#include "sermo_icone.h"
 #if LV_USE_THORVG
 #include "src/libs/thorvg/thorvg_capi.h"   /* lecteur SVG de ThorVG (icônes) */
 #endif
@@ -761,11 +764,47 @@ static void deroulant_change(lv_event_t *e)
     if (n->actions_attr) declencher(n, "changed", NULL);
 }
 
+/* ─── L'axe entier du curseur d'une échelle ─────────────────────────────────
+ * lv_slider compte en entiers de 32 bits. L'axe était (max − min) / pas,
+ * converti tel quel : avec une grande étendue (range-max="1e12", "1e70") la
+ * conversion sortait de l'entier, LVGL recevait des bornes absurdes et ses
+ * calculs débordaient (comportement indéfini, vu par UBSan le 2026-12-28 dans
+ * lv_bar.c). La valeur RENDUE restait juste : elle est tenue en double dans le
+ * nœud. Au-delà d'ECHELLE_AXE_MAX positions, l'axe est donc ramené, et le pas
+ * réel d'une position grandit d'autant. */
+#define ECHELLE_AXE_MAX 1000000
+
+/* Nombre de positions de l'axe (0 : étendue vide) ; *pas_reel = ce que vaut une position. */
+static int32_t echelle_axe(const WidgetNode *n, double *pas_reel)
+{
+    const double pas     = n->state.scale.step > 0 ? n->state.scale.step : 1;
+    const double etendue = n->state.scale.max - n->state.scale.min;
+    *pas_reel = pas;
+    if (!(etendue > 0)) return 0;                    /* aussi pour « pas un nombre » */
+    const double positions = etendue / pas;
+    if (positions <= ECHELLE_AXE_MAX) return (int32_t)positions;
+    *pas_reel = etendue / ECHELLE_AXE_MAX;           /* infini si l'étendue l'est : position 0 */
+    return ECHELLE_AXE_MAX;
+}
+
+/* La position du curseur pour la valeur du nœud, tenue dans l'axe. */
+static int32_t echelle_position(const WidgetNode *n)
+{
+    double pas_reel;
+    const int32_t axe = echelle_axe(n, &pas_reel);
+    if (axe == 0) return 0;
+    const double position = (n->state.scale.value - n->state.scale.min) / pas_reel;
+    if (!(position > 0)) return 0;
+    if (position >= axe) return axe;
+    return (int32_t)position;
+}
+
 static void glissiere_change(lv_event_t *e)
 {
     WidgetNode *n = (WidgetNode *)lv_event_get_user_data(e);
     lv_obj_t   *o = lv_event_get_target_obj(e);
-    double pas  = n->state.scale.step > 0 ? n->state.scale.step : 1;
+    double pas;
+    (void)echelle_axe(n, &pas);
     n->state.scale.value = n->state.scale.min + lv_slider_get_value(o) * pas;
     if (n->action && *n->action) declencher(n, "value-changed", NULL);
 }
@@ -1002,6 +1041,116 @@ static void niveau_afficher(WidgetNode *n, lv_obj_t *o)
     if (f < 0) f = 0;
     if (f > 1) f = 1;
     lv_bar_set_value(o, (int32_t)(f * 100.0 + 0.5), LV_ANIM_OFF);
+}
+
+/* ─── Rendus render="gauge", "trend", "ring", "shape" (widget_metron.h) ───── */
+
+/* Teinte du texte de l'objet, de 0 à 1 : celle des écritures du dessin. */
+static void metron_encre(lv_obj_t *o, double encre[3])
+{
+    lv_color_t c = lv_obj_get_style_text_color(o, LV_PART_MAIN);
+    encre[0] = c.red / 255.0; encre[1] = c.green / 255.0; encre[2] = c.blue / 255.0;
+}
+
+/* Les valeurs que le rendu du nœud montre : la jauge elle-même, ou les jauges
+ * de la boîte. Rend leur nombre ; 0 si la boîte ne peut pas porter ce rendu
+ * (autre chose qu'une <levelbar>, plus de douze ; anneau : une étendue qui ne
+ * part pas de zéro ; forme : moins de trois jauges, ou des bornes qui ne font
+ * pas une étendue). */
+static int metron_valeurs(const WidgetNode *n, double *valeurs, double *mins, double *maxs)
+{
+    const LvMetron *m = (const LvMetron *)n->metron;
+    if (n->type == WT_LEVELBAR) {
+        valeurs[0] = n->state.levelbar.value;
+        mins[0] = n->state.levelbar.min; maxs[0] = n->state.levelbar.max;
+        return 1;
+    }
+    const int forme = m->rendu == LV_METRON_FORME;
+    int nb = 0;
+    for (int i = 0; i < n->child_count; i++) {
+        const WidgetNode *c = n->children[i];
+        if (!c || c->type != WT_LEVELBAR || nb == LV_METRON_JAUGES_MAX) return 0;
+        if (forme ? !(c->state.levelbar.max > c->state.levelbar.min) : c->state.levelbar.min != 0.0)
+            return 0;
+        valeurs[nb] = c->state.levelbar.value;
+        mins[nb] = c->state.levelbar.min; maxs[nb] = c->state.levelbar.max;
+        nb++;
+    }
+    return nb >= (forme ? 3 : 1) ? nb : 0;
+}
+
+/* Refait l'image si ce qu'elle montre a changé, et la pose dans `o`. Vrai : une
+ * image a été posée (ou celle d'avant vaut toujours). Faux : dessin refusé —
+ * l'objet garde ce qu'il montrait. */
+static int metron_dessiner(WidgetNode *n, lv_obj_t *o)
+{
+    LvMetron *m = (LvMetron *)n->metron;
+    double valeurs[LV_METRON_JAUGES_MAX], mins[LV_METRON_JAUGES_MAX], maxs[LV_METRON_JAUGES_MAX], encre[3];
+    const int nb = metron_valeurs(n, valeurs, mins, maxs);
+    if (!nb) return 0;
+
+    int pareil = m->fait && m->n_vus == nb && m->serie_vue == m->serie;
+    for (int i = 0; pareil && i < nb; i++) pareil = m->vus[i] == valeurs[i];
+    if (pareil) return m->pixels != NULL;
+    m->fait = 1; m->n_vus = nb; m->serie_vue = m->serie;
+    for (int i = 0; i < nb; i++) m->vus[i] = valeurs[i];
+
+    metron_encre(o, encre);
+    unsigned char *px = n->type == WT_LEVELBAR
+        ? lv_metron_pixels_niveau(m, valeurs[0], mins[0], maxs[0], encre)
+        : lv_metron_pixels_boite(m, valeurs, mins, maxs, (unsigned)nb, encre);
+    if (!px) return 0;
+
+    lv_image_dsc_t *d = (lv_image_dsc_t *)m->image;
+    if (!d) d = m->image = calloc(1, sizeof *d);
+    if (!d) { lv_metron_pixels_liberer(px); return 0; }
+    if (m->pixels) {                    /* l'image d'avant n'est plus montrée */
+        lv_image_cache_drop(d);
+        lv_metron_pixels_liberer(m->pixels);
+    }
+    m->pixels = px;
+    d->header.magic  = LV_IMAGE_HEADER_MAGIC;
+    d->header.cf     = LV_COLOR_FORMAT_ARGB8888_PREMULTIPLIED;
+    d->header.w      = (uint32_t)m->place_l;
+    d->header.h      = (uint32_t)m->place_h;
+    d->header.stride = (uint32_t)m->place_l * 4;
+    d->data          = px;
+    d->data_size     = (uint32_t)m->place_l * (uint32_t)m->place_h * 4;
+    lv_image_set_src(o, d);
+    lv_obj_invalidate(o);
+    return 1;
+}
+
+/* À la construction : l'objet image du nœud, ou NULL — pas de rendu demandé,
+ * boîte refusée, premier dessin impossible. NULL : le nœud est construit comme
+ * d'habitude et le reste. */
+static lv_obj_t *metron_construire(WidgetNode *n, lv_obj_t *parent)
+{
+    LvMetron *m = (LvMetron *)n->metron;
+    if (!m) return NULL;
+    lv_obj_t *o = lv_image_create(parent);
+    lv_obj_set_size(o, m->place_l, m->place_h);
+    m->fait = 0;                        /* fenêtre (re)construite : l'image est à refaire */
+    if (m->pixels) { lv_metron_pixels_liberer(m->pixels); m->pixels = NULL; }
+    if (!metron_dessiner(n, o)) {
+        if (n->type != WT_LEVELBAR && !g_mesure)
+            g_warning("render=\"%s\": the box cannot be drawn that way; drawing it as usual.",
+                      m->rendu == LV_METRON_ANNEAU ? "ring" : "shape");
+        lv_obj_delete(o);
+        m->actif = 0;
+        return NULL;
+    }
+    m->actif = 1;
+    return o;
+}
+
+/* À la synchronisation. Vrai : le nœud est montré par une image, tenue à jour. */
+static int metron_synchroniser(WidgetNode *n, lv_obj_t *o)
+{
+    LvMetron *m = (LvMetron *)n->metron;
+    if (!m || !m->actif) return 0;
+    metron_dessiner(n, o);
+    return 1;
 }
 
 /* Boîtes qui empilent leurs enfants en colonne. Chez l'étalon (GtkBox
@@ -1660,6 +1809,7 @@ static void construire(WidgetNode *n, lv_obj_t *parent)
     case WT_VBOX:
     case WT_EVENTBOX: case WT_REVEALER:
     case WT_PANED:
+        if (n->type == WT_VBOX && (o = metron_construire(n, parent))) break;   /* render="ring" ou "shape" */
         o = boite(parent, n->type == WT_PANED && !n->state.paned.vertical
                           ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN);
         boite_n = 1;
@@ -1698,6 +1848,7 @@ static void construire(WidgetNode *n, lv_obj_t *parent)
         break;
     }
     case WT_HBOX: case WT_TOOLBAR: case WT_FLOWBOX:
+        if (n->type == WT_HBOX && (o = metron_construire(n, parent))) break;   /* render="ring" ou "shape" */
         o = boite(parent, n->type == WT_FLOWBOX ? LV_FLEX_FLOW_ROW_WRAP : LV_FLEX_FLOW_ROW);
         boite_n = 1;
         /* Une étiquette se centre sur la hauteur de son champ, comme chez l'étalon.
@@ -1884,15 +2035,15 @@ static void construire(WidgetNode *n, lv_obj_t *parent)
         break;
     }
     case WT_HSCALE: case WT_VSCALE: {
-        double pas = n->state.scale.step > 0 ? n->state.scale.step : 1;
+        double pas_reel;
         o = lv_slider_create(parent);
         if (n->type == WT_VSCALE) {   /* verticale, le maximum en haut comme l'étalon */
             lv_obj_set_size(o, 16, 120);
             lv_slider_set_orientation(o, LV_SLIDER_ORIENTATION_VERTICAL);
         }
         else                      lv_obj_set_width(o, 200);
-        lv_slider_set_range(o, 0, (int32_t)((n->state.scale.max - n->state.scale.min) / pas));
-        lv_slider_set_value(o, (int32_t)((n->state.scale.value - n->state.scale.min) / pas), LV_ANIM_OFF);
+        lv_slider_set_range(o, 0, echelle_axe(n, &pas_reel));
+        lv_slider_set_value(o, echelle_position(n), LV_ANIM_OFF);
         lv_obj_add_event_cb(o, glissiere_change, LV_EVENT_VALUE_CHANGED, n);
         break;
     }
@@ -1917,6 +2068,7 @@ static void construire(WidgetNode *n, lv_obj_t *parent)
         break;
     }
     case WT_PROGRESSBAR: case WT_LEVELBAR: case WT_PULSE:
+        if (n->type == WT_LEVELBAR && (o = metron_construire(n, parent))) break;   /* render="gauge" ou "trend" */
         o = lv_bar_create(parent);
         lv_obj_set_width(o, 200);
         lv_bar_set_range(o, 0, 100);
@@ -2133,8 +2285,7 @@ static void synchroniser(WidgetNode *n)
             spin_afficher(n, lv_obj_get_child(o, 1));   /* « − », le champ, « + » */
             break;
         case WT_HSCALE: case WT_VSCALE: {   /* un « refresh » rejoue l'<input> */
-            double pas = n->state.scale.step > 0 ? n->state.scale.step : 1;
-            lv_slider_set_value(o, (int32_t)((n->state.scale.value - n->state.scale.min) / pas), LV_ANIM_OFF);
+            lv_slider_set_value(o, echelle_position(n), LV_ANIM_OFF);
             break;
         }
         case WT_PROGRESSBAR:
@@ -2142,7 +2293,10 @@ static void synchroniser(WidgetNode *n)
             lv_bar_set_value(o, (int32_t)(n->state.progress.value * 100.0 + 0.5), LV_ANIM_OFF);
             break;
         case WT_LEVELBAR:
-            niveau_afficher(n, o);
+            if (!metron_synchroniser(n, o)) niveau_afficher(n, o);
+            break;
+        case WT_HBOX: case WT_VBOX:
+            metron_synchroniser(n, o);    /* render="ring" ou "shape" : l'image suit ses jauges */
             break;
         case WT_LIST:
             if ((int)lv_obj_get_child_count(o) != n->state.list.item_count + liste_entete(n)) {
@@ -2190,6 +2344,25 @@ static void fenetre_nommer(lv_display_t *d, const char *title)
     Atom utf8 = XInternAtom(x, "UTF8_STRING", False);
     XChangeProperty(x, g_fenetre, XInternAtom(x, "_NET_WM_NAME", False), utf8, 8,
                     PropModeReplace, (const unsigned char *)title, (int)strlen(title));
+    /* Icône de fenêtre : le logo porté par le binaire (sermo_icone.h). Ce port
+     * n'en posait aucune jusqu'au 2026-12-27 : le gestionnaire de fenêtres
+     * montrait la sienne. _NET_WM_ICON : largeur, hauteur, puis un pixel
+     * alpha-rouge-vert-bleu par élément — des « long », même sur 64 bits. */
+    {
+        enum { N = SERMO_ICONE_COTE * SERMO_ICONE_COTE };
+        unsigned long *icone = malloc((2 + N) * sizeof *icone);
+        if (icone) {
+            icone[0] = SERMO_ICONE_COTE; icone[1] = SERMO_ICONE_COTE;
+            for (int i = 0; i < N; i++) {
+                const unsigned char *p = SERMO_ICONE_RVBA + 4 * i;
+                icone[2 + i] = ((unsigned long)p[3] << 24) | ((unsigned long)p[0] << 16)
+                             | ((unsigned long)p[1] << 8) | p[2];
+            }
+            XChangeProperty(x, g_fenetre, XInternAtom(x, "_NET_WM_ICON", False), XA_CARDINAL, 32,
+                            PropModeReplace, (const unsigned char *)icone, 2 + N);
+            free(icone);
+        }
+    }
     XFlush(x);
 }
 

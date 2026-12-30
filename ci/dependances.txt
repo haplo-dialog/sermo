@@ -95,3 +95,6 @@ can-utils
 iproute2
 bind9-dnsutils
 ffplay
+
+# le bloc « Installer » des README (clés d'essai pour le banc garde_bloc_installer.sh)
+gnupg

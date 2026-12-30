@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- DESC: save: ecrit un nombre comme la sortie des variables : memes decimales (digits=), meme point, et le grand nombre en entier -->
+<window><vbox>
+<hscale range-min="0" range-max="10" digits="2"><variable>H</variable><default>2.5</default><output file>h.out</output></hscale>
+<spinbutton range-min="0" range-max="10" digits="2"><variable>S</variable><default>4.25</default><output file>s.out</output></spinbutton>
+<spinbutton range-min="0" range-max="1e70" digits="2"><variable>SG</variable><default>1606938044258990275541962092341162602522202993782792835301376</default><output file>sg.out</output></spinbutton>
+<entry><variable>FH</variable><input>sh donnees/lire.sh h.out</input></entry>
+<entry><variable>FS</variable><input>sh donnees/lire.sh s.out</input></entry>
+<entry><variable>FSG</variable><input>sh donnees/lire.sh sg.out</input></entry>
+<timer visible="false"><variable>_T</variable>
+<action>save:H</action><action>save:S</action><action>save:SG</action>
+<action>refresh:FH</action><action>refresh:FS</action><action>refresh:FSG</action>
+<action>exit:fin</action></timer></vbox></window>

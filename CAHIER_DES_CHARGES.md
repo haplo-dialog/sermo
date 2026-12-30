@@ -4,7 +4,7 @@
 **Distribution cible :** Debian Testing
 **Lignée :** gtkdialog → sermo monolithique → sermo (édition modulaire) (GPL-2.0-or-later)
 **Distributeur :** haplo-dialog <devel@haplo-dialog.fr>
-**Statut :** Phase 1 & 2 terminées ; Phase 3 (frontière propre) en cours ; 3.0.0 publiée le 2026-10-15 ; 3.1.0 (2026-10-19, MQTT, MAVLink, son et vidéo), 3.1.1 et 3.1.2 ; 3.2.0 (2026-11-04, pilotage d'un drone, photo et vidéo d'une caméra) ; 3.3.0 (2026-11-18, audit, parité des neuf ports)
+**Statut :** Phase 1 & 2 terminées ; Phase 3 (frontière propre) en cours ; 3.0.0 publiée le 2026-10-15 ; 3.1.0 (2026-10-19, MQTT, MAVLink, son et vidéo), 3.1.1 et 3.1.2 ; 3.2.0 (2026-11-04, pilotage d'un drone, photo et vidéo d'une caméra) ; 3.3.0 (2026-11-18, audit, parité des neuf ports) ; 3.4.0 (2026-12-30, rendus des jauges)
 
 ---
 
@@ -146,7 +146,7 @@ ports et sous Wayland ailleurs que sur gtk3, le lecteur essayé sous Wayland.
 
 - CA1 — Les sept backends lient et tournent sur `libsermocore`. ✅ (Neuf
   depuis la 2.8.0.)
-- CA2 — Chaque backend passe les trois bancs. ✅ **9/9** à 95/95 (comportement
+- CA2 — Chaque backend passe les trois bancs. ✅ **9/9** à 103/103 (comportement
   rejoué par `tests/comportement/run_all.sh`), XML 55/55, gardes — ncurses joue
   le comportement en mode batch headless — [BILAN_SANTE.md](BILAN_SANTE.md)
   (3.3.0, 2026-11-16). Historique : 9/9 à 78/78 en 3.1.0 (2026-10-18), à

@@ -25,6 +25,7 @@
 #include "widgets.h"
 #include "tag_attributes.h"
 #include "widget_levelbar.h"
+#include "widget_metron.h"
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -53,6 +54,8 @@ GtkWidget *widget_levelbar_create(AttributeSet *Attr, tag_attr *attr, gint Type)
         if ((v = get_tag_attribute(attr, "range-min"))) node->state.levelbar.min = g_ascii_strtod(v, NULL);
         if ((v = get_tag_attribute(attr, "range-max"))) node->state.levelbar.max = g_ascii_strtod(v, NULL);
     }
+    /* render="gauge" ou "trend" : une image, si le module de rendus est là. */
+    node->metron = lv_metron_niveau_lire(attr);
 
     if (Attr) {
         GList *el = NULL;
@@ -98,6 +101,8 @@ void widget_levelbar_refresh(variable *var)
     gchar *itext = widget_input_text(var->Attributes);
     if (itext) { n->state.levelbar.value = g_ascii_strtod(g_strchomp(itext), NULL); g_free(itext); }
     niveau_calculer(n);
+    /* render="trend" : un point par refresh, même si la valeur n'a pas changé. */
+    lv_metron_point((LvMetron *)n->metron, n->state.levelbar.value);
 }
 void widget_levelbar_fileselect(variable *var, const char *nm, const char *v) {}
 void widget_levelbar_removeselected(variable *var) {}

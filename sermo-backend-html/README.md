@@ -51,4 +51,4 @@ Dépendances : celles du cœur seulement.
 ci/construire.sh html          # → sermo-backend-html/_build/htmlsermo
 ```
 
-Bancs : `ci/bancs.sh html` (XML 55/55, comportement 95/95, mesurés le 2026-11-16).
+Bancs : `ci/bancs.sh html` (XML 55/55, comportement 103/103, mesurés le 2026-12-28).

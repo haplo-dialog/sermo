@@ -1,0 +1,12 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- DESC: une echelle rend sa valeur quelle que soit son etendue : au-dela de 100 (efl1 ignorait range-min et range-max, 250 devenait 100), au-dela de ce que tient un entier (le curseur de qt6 est un entier), negative, et enorme (1e70 arretait sdl3 sur une assertion) ; echelle horizontale et verticale -->
+<window><vbox>
+<hscale range-min="0" range-max="1000"><variable>EA</variable><default>500</default></hscale>
+<vscale range-min="0" range-max="1000"><variable>EB</variable><default>750</default></vscale>
+<hscale range-min="200" range-max="300"><variable>EC</variable><default>250</default></hscale>
+<hscale range-min="-1e12" range-max="1e12"><variable>ED</variable><default>-250000000000</default></hscale>
+<hscale range-min="0" range-max="1e18" digits="3"><variable>EE</variable><default>12345678901234568</default></hscale>
+<hscale range-min="0" range-max="1e70" digits="2"><variable>EF</variable><default>1606938044258990275541962092341162602522202993782792835301376</default></hscale>
+<vscale range-min="0" range-max="1e70" digits="2"><variable>EG</variable><default>1606938044258990275541962092341162602522202993782792835301376</default></vscale>
+<hscale range-min="0" range-max="10" range-step="0.5" digits="1"><variable>EH</variable><default>2.5</default></hscale>
+<timer visible="false"><variable>_T</variable><action>exit:fin</action></timer></vbox></window>

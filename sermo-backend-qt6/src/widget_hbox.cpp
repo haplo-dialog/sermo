@@ -20,6 +20,7 @@
 #include "tag_attributes.h"
 #include "stack.h"
 #include "widget_hbox.h"
+#include "widget_metron.h"
 
 #include <QtWidgets/QWidget>
 #include <QtWidgets/QHBoxLayout>
@@ -36,7 +37,10 @@ GtkWidget *widget_hbox_create(AttributeSet *Attr, tag_attr *attr, gint Type)
 
     /* Rangement des enfants (étirement, homogénéité, calage) : règles de
      * gtk3, communes aux deux boîtes — voir qt6_box_construire(), widgets.cpp. */
-    QWidget *box = qt6_box_construire(attr, true, spacing);
+    /* render="ring" ou "shape" : la boîte sait alors se dessiner (widget_metron.h). */
+    QWidget *box = sermo_boite_creer(attr);
+    qt6_box_ranger(box, attr, true, spacing);
+    sermo_boite_installer(box);
 
     return (GtkWidget *)box;
 }

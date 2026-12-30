@@ -77,7 +77,7 @@ gchar *widget_spinbutton_envvar_construct(GtkWidget *w)
     /* Règle de l'étalon : « %.Nf » avec N = digits (0 par défaut). Le port
      * rendait « %g », qui ignore digits. */
     int d = (int)(intptr_t) evas_object_data_get((Evas_Object *)w, "sermo_digits");
-    char buf[64], format[8];
+    char buf[512], format[8];
     if (d < 0 || d > 15) d = 0;
     snprintf(format, sizeof(format), "%%.%df", d);
     return g_strdup(g_ascii_formatd(buf, sizeof buf, format,

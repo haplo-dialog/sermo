@@ -1,0 +1,45 @@
+<!-- Script : examples/metiers/13-supervision/4-profil-serveur.sh (dialogue principal) -->
+<window title="Profil du serveur" default-width="660">
+  <vbox>
+    <text><label>serveur-demo — en % de chaque limite ; plus la figure approche du bord, plus la ressource est tendue</label></text>
+    <hbox>
+      <frame label="Profil (le numéro renvoie à la liste)">
+        <vbox render="shape">
+          <levelbar range-min="0" range-max="100"><variable>PROCESSEUR</variable><default>42</default></levelbar>
+          <levelbar range-min="0" range-max="100"><variable>MEMOIRE</variable><default>71</default></levelbar>
+          <levelbar range-min="0" range-max="100"><variable>ECHANGE</variable><default>5</default></levelbar>
+          <levelbar range-min="0" range-max="100"><variable>DISQUE</variable><default>88</default></levelbar>
+          <levelbar range-min="0" range-max="100"><variable>INODES</variable><default>12</default></levelbar>
+          <levelbar range-min="0" range-max="100"><variable>FICHIERS</variable><default>3</default></levelbar>
+        </vbox>
+      </frame>
+      <frame label="Ressources">
+        <grid columns="3" row-spacing="4" column-spacing="12">
+          <text><label>1</label></text>
+          <text><label>Processeur (charge par cœur)</label></text>
+          <text><label>42 %</label></text>
+          <text><label>2</label></text>
+          <text><label>Mémoire occupée</label></text>
+          <text><label>71 %</label></text>
+          <text><label>3</label></text>
+          <text><label>Espace d'échange occupé</label></text>
+          <text><label>5 %</label></text>
+          <text><label>4</label></text>
+          <text><label>Disque occupé</label></text>
+          <text><label>88 %</label></text>
+          <text><label>5</label></text>
+          <text><label>Inodes occupés</label></text>
+          <text><label>12 %</label></text>
+          <text><label>6</label></text>
+          <text><label>Fichiers ouverts (part du plafond)</label></text>
+          <text><label>3 %</label></text>
+        </grid>
+      </frame>
+    </hbox>
+    <hbox>
+      <button><label>Fermer</label><action>exit:fermer</action></button>
+      <button><label>Actualiser</label><action>exit:actualiser</action></button>
+      <button><label>Enregistrer le profil</label><action>exit:enregistrer</action></button>
+    </hbox>
+  </vbox>
+</window>

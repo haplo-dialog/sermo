@@ -80,7 +80,7 @@ gchar *widget_vscale_envvar_construct(GtkWidget *widget)
      * g_ascii_formatd, pas snprintf : la locale ne décide pas du séparateur. */
     SermoScale *se = dynamic_cast<SermoScale *>(sl);
     int d = se ? se->decimales() : 0;
-    char buf[64], format[8];
+    char buf[512], format[8];
     snprintf(format, sizeof(format), "%%.%df", d);
     return g_strdup(g_ascii_formatd(buf, sizeof buf, format, sl->value()));
 }

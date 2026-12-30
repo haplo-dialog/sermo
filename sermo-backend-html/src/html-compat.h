@@ -265,20 +265,20 @@ static inline char *g_strchomp(char *s) {
 #define g_printerr(fmt,...)  fprintf(stderr, fmt, ##__VA_ARGS__)
 #endif
 #ifndef g_warning
-#define g_warning(fmt,...)   fprintf(stderr, "WARNING [sdl3dialog]: " fmt "\n", ##__VA_ARGS__)
+#define g_warning(fmt,...)   fprintf(stderr, "WARNING [htmlsermo]: " fmt "\n", ##__VA_ARGS__)
 #endif
 #ifndef g_critical
-#define g_critical(fmt,...)  fprintf(stderr, "CRITICAL [sdl3dialog]: " fmt "\n", ##__VA_ARGS__)
+#define g_critical(fmt,...)  fprintf(stderr, "CRITICAL [htmlsermo]: " fmt "\n", ##__VA_ARGS__)
 #endif
 #ifndef g_error
-#define g_error(fmt,...)     do { fprintf(stderr, "ERROR [sdl3dialog]: " fmt "\n", ##__VA_ARGS__); abort(); } while(0)
+#define g_error(fmt,...)     do { fprintf(stderr, "ERROR [htmlsermo]: " fmt "\n", ##__VA_ARGS__); abort(); } while(0)
 #endif
 #ifdef DEBUG
 #ifndef g_debug
-#  define g_debug(fmt,...)   fprintf(stderr, "DEBUG [sdl3dialog]: " fmt "\n", ##__VA_ARGS__)
+#  define g_debug(fmt,...)   fprintf(stderr, "DEBUG [htmlsermo]: " fmt "\n", ##__VA_ARGS__)
 #endif
 #ifndef g_info
-#  define g_info(fmt,...)    fprintf(stderr, "INFO [sdl3dialog]: " fmt "\n", ##__VA_ARGS__)
+#  define g_info(fmt,...)    fprintf(stderr, "INFO [htmlsermo]: " fmt "\n", ##__VA_ARGS__)
 #endif
 #else
 #ifndef g_debug

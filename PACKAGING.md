@@ -11,7 +11,7 @@ testing vierge.
 
 | Paquet | Contenu | Dépend de |
 |---|---|---|
-| `sermo-doc` | manuel Texinfo (`info sermo-doc`), documentation commune (copyright, changelog Debian), les soixante scripts métier (`examples/metiers`) et les quatre boîtes à outils (`examples/boites-a-outils`), les exemples Modbus, OPC UA et MAVLink (`examples/modbus`, `examples/opcua`, `examples/mavlink`), et les quinze exemples de la 3.1.0 (réseau, domotique, son et vidéo, matériel), sous `/usr/share/doc/sermo-doc/examples/` | aucune dépendance |
+| `sermo-doc` | manuel Texinfo (`info sermo-doc`), documentation commune (copyright, changelog Debian), les soixante-cinq scripts métier (`examples/metiers`) et les quatre boîtes à outils (`examples/boites-a-outils`), les exemples Modbus, OPC UA et MAVLink (`examples/modbus`, `examples/opcua`, `examples/mavlink`), et les quinze exemples de la 3.1.0 (réseau, domotique, son et vidéo, matériel), sous `/usr/share/doc/sermo-doc/examples/` | aucune dépendance |
 | `sermo-core-dev` | `libsermocore.a`, en-têtes (`/usr/include/sermo`), `sermocore.pc` | aucune dépendance |
 | `sermo-backend-gtk3` | binaire `gtk3sermo`, page de manuel, page `haplo-dialog-xml(5)` (le langage XML), manuel Texinfo | GTK 3, VTE (`<terminal>`), gtk-layer-shell (ancrage Wayland) |
 | `sermo-backend-gtk4` | binaire `gtk4sermo`, page de manuel, page `gtk4sermo-xml(5)` (le langage XML), manuel Texinfo | GTK 4, VTE (`<terminal>`) |
@@ -23,6 +23,7 @@ testing vierge.
 | `sermo-backend-lvgl-leger` | le même `lvglsermo` sans le moteur vectoriel ThorVG : environ un tiers plus léger, mêmes dialogues et mêmes valeurs, mais sans les icônes SVG des thèmes (les PNG restent) ; remplace `sermo-backend-lvgl`, on installe l'un ou l'autre | X11, Wayland, xkbcommon, libpng |
 | `sermo-backend-ncurses` | binaire `ncursessermo`, page de manuel, manuel Texinfo | ncursesw (terminal) |
 | `sermo-backend-html` | binaire `htmlsermo` (export en page HTML), page de manuel, manuel Texinfo | aucune bibliothèque graphique |
+| `libsermo-rendus1` | les rendus `render="gauge"`, `"trend"`, `"ring"`, `"shape"` : la bibliothèque de rendu `libmetron-rendu.so.0` (dans `<libdir>/sermo/`, chargée à la demande par gtk3, gtk4 et le module) et le module `libsermo-rendus.so.1` des ports sans Cairo (qt6, fltk1, efl1, sdl3, lvgl, html) ; facultatif | Cairo, Pango, GLib |
 | `sermo-gtkdialog` | commande `gtkdialog` et page `gtkdialog(1)`, liens vers gtk3sermo | `sermo-backend-gtk3` |
 | `gtk3sermo`, `gtk4sermo`, `qt6sermo`, `gtksermo` | paquets de transition, vides | le paquet 2.x qui les remplace, et `sermo-doc` |
 | `sermoia-mcp` | serveur MCP qui fait écrire, vérifier et voir un dialogue ; son catalogue d'exemples | GLib, json-glib, un port de sermo (`sermo-backend-qt6` recommandé) |
@@ -36,7 +37,7 @@ testing vierge.
 | `sermo-source-media` | programme d'aide de `<input media>` (`/usr/libexec/sermo`) : l'état d'un lecteur son ou vidéo (arrêté, en lecture, en pause, erreur ; position et durée sur demande), lecture seule | recommande `sermo-cible-media` |
 | `sermo-cible-media` | programme de **commande** de `<action media>` (`/usr/libexec/sermo`) : un clic lit un son ou une vidéo avec mpv, le met en pause, le déplace, règle le volume ou l'arrête ; une source réseau n'est lue que dans une cage bubblewrap | `mpv` ; recommande `bubblewrap` |
 
-Soit **27 paquets**, plus un paquet `-dbgsym` (symboles de débogage) par backend, pour `sermoia-mcp`, pour chaque `sermo-source-*` et pour chaque `sermo-cible-*`.
+Soit **28 paquets**, plus un paquet `-dbgsym` (symboles de débogage) par backend, pour `sermoia-mcp`, pour chaque `sermo-source-*` et pour chaque `sermo-cible-*`.
 Les dépendances sont calculées par `dh_shlibdeps` à partir des bibliothèques
 réellement liées : elles ne sont ni devinées ni recopiées à la main.
 
@@ -55,8 +56,8 @@ rattachent leur `/usr/share/doc` à celui de `sermo-doc` par un lien
 symbolique. Un paquet de transition ne contenait rien d'autre que ça :
 `gtk3sermo` est passé de 32 ko à **1,2 ko**.
 
-⚠️ Les vingt paquets dépendants de l'architecture (le cœur, les dix backends
-dont `sermo-backend-lvgl-leger`, `sermoia-mcp` et les huit programmes d'aide
+⚠️ Les vingt et un paquets dépendants de l'architecture (le cœur, les dix backends
+dont `sermo-backend-lvgl-leger`, `libsermo-rendus1`, `sermoia-mcp` et les huit programmes d'aide
 `sermo-source-*` et `sermo-cible-*`) **gardent leur `copyright`**, comme la politique l'exige : `--link-doc` ne franchit pas la frontière
 « all » / « any », et `debhelper` refuse activement la combinaison depuis le
 niveau de compatibilité 10 (CAVEAT 2 de `dh_installdocs`). `sermoman-mcp`, qui
@@ -90,8 +91,8 @@ Conséquences :
   `sermo-gtkdialog`), rien d'autre.
 
 **Compromis assumé** : chaque backend embarque sa copie du cœur (environ 170 Ko
-de code). Le modèle Debian idiomatique — un `.so` partagé `libsermocore1` (runtime)
-+ `libsermocore-dev` (en-têtes), les backends dépendant du runtime — n'est PAS
+de code). Le modèle Debian idiomatique — un `.so` partagé `libsermocore1` (runtime) +
+`libsermocore-dev` (en-têtes), les backends dépendant du runtime — n'est PAS
 possible aujourd'hui : le cœur rappelle des symboles du backend
 (`widget_*_create`, ponts `sermo_be_*`), donc une `.so` autonome aurait des symboles
 non résolus. Une représentation intermédiaire et l'inversion de la
@@ -139,11 +140,11 @@ l'installation du backend GTK 3 pour ceux qui ont déjà un `gtkdialog`.
 
 La 1.x était livrée sous les noms `gtk3sermo`, `gtk4sermo`, `qt6sermo` et
 `gtksermo`, en fichiers `.deb` joints à la publication. Installer les paquets
-actuels (3.3.0) voulus depuis leurs fichiers retire les paquets 1.x qu'ils remplacent :
+actuels (3.4.0) voulus depuis leurs fichiers retire les paquets 1.x qu'ils remplacent :
 
 ```sh
-sudo apt install ./sermo-backend-gtk3_3.3.0-1_amd64.deb ./sermo-gtkdialog_3.3.0-1_all.deb \
-                 ./sermo-doc_3.3.0-1_all.deb
+sudo apt install ./sermo-backend-gtk3_3.4.0-1_amd64.deb ./sermo-gtkdialog_3.4.0-1_all.deb \
+                 ./sermo-doc_3.4.0-1_all.deb
 ```
 
 Éprouvé le 2026-09-17 dans un conteneur Debian testing vierge, sans réseau, depuis
@@ -239,9 +240,9 @@ détaillée dans [LICENCES.md](LICENCES.md).
 ## Installer et désinstaller
 
 ```sh
-sudo apt install ./sermo-backend-gtk3_3.3.0-1_amd64.deb      # GTK 3
-sudo apt install ./sermo-gtkdialog_3.3.0-1_all.deb ./sermo-doc_3.3.0-1_all.deb   # + la commande gtkdialog (demande sermo-doc)
-sudo apt install ./sermo-core-dev_3.3.0-1_amd64.deb          # pour compiler un backend
+sudo apt install ./sermo-backend-gtk3_3.4.0-1_amd64.deb      # GTK 3
+sudo apt install ./sermo-gtkdialog_3.4.0-1_all.deb ./sermo-doc_3.4.0-1_all.deb   # + la commande gtkdialog (demande sermo-doc)
+sudo apt install ./sermo-core-dev_3.4.0-1_amd64.deb          # pour compiler un backend
 
 sudo apt purge sermo-gtkdialog sermo-backend-gtk3            # tout retirer
 ```

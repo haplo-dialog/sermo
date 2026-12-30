@@ -1,0 +1,17 @@
+<!-- Script : examples/metiers/13-supervision/2-latence-reseau.sh (dialogue suivi) -->
+<window title="Latence réseau" default-width="560">
+  <vbox>
+    <text><label>192.0.2.10 — millisecondes, une mesure toutes les 2 s ; seuil à 100 ms</label></text>
+    <frame label="Dernières mesures (de 0 à 500 ms)">
+      <levelbar render="trend" trend-points="60" range-min="0" range-max="500" threshold-high="100"><variable>LATENCE</variable><input>exec "$SERMO_SCRIPT" --latence</input></levelbar>
+    </frame>
+    <timer interval="2" visible="false">
+      <variable>TOUR</variable>
+      <action>refresh:LATENCE</action>
+    </timer>
+    <hbox>
+      <button><label>Changer d'hôte</label><action>exit:changer</action></button>
+      <button><label>Arrêter</label><action>exit:arreter</action></button>
+    </hbox>
+  </vbox>
+</window>

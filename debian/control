@@ -6,6 +6,7 @@ Build-Depends: debhelper-compat (= 14),
                check <!nocheck>,
                cmake,
                flex,
+               libcairo2-dev,
                libefl-all-dev,
                libfltk1.4-dev,
                libgdk-pixbuf-2.0-dev,
@@ -20,6 +21,7 @@ Build-Depends: debhelper-compat (= 14),
                libmpv-dev,
                libncurses-dev,
                libopen62541-1.4-dev,
+               libpango1.0-dev,
                libpng-dev,
                libsdl3-dev,
                libvte-2.91-dev,
@@ -56,6 +58,7 @@ Depends: ${misc:Depends}, ${shlibs:Depends}
 Provides: sermo-backend
 Breaks: gtk3sermo (<< 2.0~)
 Replaces: gtk3sermo (<< 2.0~)
+Suggests: libsermo-rendus1
 Description: sermo dialog boxes for shell scripts - GTK 3 backend
  sermo builds native windows from an XML description, so that a shell script
  can show a real graphical interface without any toolkit knowledge. One
@@ -71,6 +74,7 @@ Depends: ${misc:Depends}, ${shlibs:Depends}
 Provides: sermo-backend
 Breaks: gtk4sermo (<< 2.0~)
 Replaces: gtk4sermo (<< 2.0~)
+Suggests: libsermo-rendus1
 Description: sermo dialog boxes for shell scripts - GTK 4 backend
  sermo builds native windows from an XML description, so that a shell script
  can show a real graphical interface without any toolkit knowledge. One
@@ -86,6 +90,7 @@ Depends: ${misc:Depends}, ${shlibs:Depends}
 Provides: sermo-backend
 Breaks: qt6sermo (<< 2.0~)
 Replaces: qt6sermo (<< 2.0~)
+Suggests: libsermo-rendus1
 Description: sermo dialog boxes for shell scripts - Qt 6 backend
  sermo builds native windows from an XML description, so that a shell script
  can show a real graphical interface without any toolkit knowledge. One
@@ -99,6 +104,7 @@ Package: sermo-backend-fltk1
 Architecture: any
 Depends: ${misc:Depends}, ${shlibs:Depends}
 Provides: sermo-backend
+Suggests: libsermo-rendus1
 Description: sermo dialog boxes for shell scripts - FLTK 1.4 backend
  sermo builds native windows from an XML description, so that a shell script
  can show a real graphical interface without any toolkit knowledge. One
@@ -112,6 +118,7 @@ Package: sermo-backend-efl1
 Architecture: any
 Depends: ${misc:Depends}, ${shlibs:Depends}
 Provides: sermo-backend
+Suggests: libsermo-rendus1
 Description: sermo dialog boxes for shell scripts - EFL (Enlightenment) backend
  sermo builds native windows from an XML description, so that a shell script
  can show a real graphical interface without any toolkit knowledge. One
@@ -125,6 +132,7 @@ Package: sermo-backend-sdl3
 Architecture: any
 Depends: ${misc:Depends}, ${shlibs:Depends}
 Provides: sermo-backend
+Suggests: libsermo-rendus1
 Description: sermo dialog boxes for shell scripts - SDL 3 backend
  sermo builds native windows from an XML description, so that a shell script
  can show a real graphical interface without any toolkit knowledge. One
@@ -139,6 +147,7 @@ Architecture: any
 Depends: ${misc:Depends}, ${shlibs:Depends}
 Provides: sermo-backend
 Conflicts: sermo-backend-lvgl-leger
+Suggests: libsermo-rendus1
 Description: sermo dialog boxes for shell scripts - LVGL backend
  sermo builds native windows from an XML description, so that a shell script
  can show a real graphical interface without any toolkit knowledge. One
@@ -156,6 +165,7 @@ Depends: ${misc:Depends}, ${shlibs:Depends}
 Provides: sermo-backend
 Conflicts: sermo-backend-lvgl
 Replaces: sermo-backend-lvgl
+Suggests: libsermo-rendus1
 Description: sermo dialog boxes for shell scripts - LVGL backend, light build
  sermo builds native windows from an XML description, so that a shell script
  can show a real graphical interface without any toolkit knowledge. One
@@ -184,6 +194,7 @@ Package: sermo-backend-html
 Architecture: any
 Depends: ${misc:Depends}, ${shlibs:Depends}
 Provides: sermo-backend
+Suggests: libsermo-rendus1
 Description: sermo dialog boxes for shell scripts - static HTML export backend
  sermo builds native windows from an XML description, so that a shell script
  can show a real graphical interface without any toolkit knowledge. One
@@ -196,6 +207,25 @@ Description: sermo dialog boxes for shell scripts - static HTML export backend
  It needs no graphics library. It also offers the sermo command through
  update-alternatives, at the lowest priority: it only answers when no windowed
  backend is installed.
+
+Package: libsermo-rendus1
+Section: libs
+Architecture: any
+Multi-Arch: same
+Depends: ${misc:Depends}, ${shlibs:Depends}
+Enhances: sermo-backend-gtk3, sermo-backend-gtk4, sermo-backend-qt6, sermo-backend-fltk1, sermo-backend-efl1, sermo-backend-sdl3, sermo-backend-lvgl, sermo-backend-lvgl-leger, sermo-backend-html
+Description: sermo dialog boxes for shell scripts - optional rendering module
+ sermo builds native windows from an XML description, so that a shell script
+ can show a real graphical interface without any toolkit knowledge. One
+ hardened core parses the description and runs the actions; each backend
+ draws it with one toolkit. It reads the gtkdialog XML language.
+ .
+ This package draws a level bar as an arc gauge, a trend curve, a ring or a
+ free shape (render="gauge", "trend", "ring", "shape"). It provides the
+ rendering library that gtk3 and gtk4 load on demand, and the module through
+ which the backends without Cairo (qt6, fltk1, efl1, sdl3, lvgl, html) use
+ it. It is optional: without it, the backends draw their ordinary bars, and
+ the values returned by a dialog are the same.
 
 Package: sermo-doc
 Section: doc

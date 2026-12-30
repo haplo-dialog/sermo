@@ -1322,12 +1322,30 @@ static void calendrier_attributs_vers_defaut(AttributeSet *Attr, tag_attr *tags)
 		struct tm *tm = localtime(&t);
 		a = tm->tm_year + 1900; m = tm->tm_mon + 1; j = tm->tm_mday;
 	}
-	if (sa && (v = calendrier_entier(sa), date_existe(v, m, j)))
-		a = v;
-	if (sm && (v = calendrier_entier(sm) + 1, date_existe(a, v, j)))
-		m = v;
-	if (sj && (v = calendrier_entier(sj), date_existe(a, m, v)))
-		j = v;
+	/* Les attributs donnés ENSEMBLE d'abord : s'ils font une date qui existe,
+	 * c'est elle. Appliqués un à un depuis la date de départ, ils dépendaient
+	 * du jour : sans <default>, on part d'aujourd'hui, et un 29, 30 ou 31,
+	 * day="3" month="1" year="2025" rendait décembre — « février » était
+	 * refusé parce que le 29 février 2025 n'existe pas, avant même que le jour
+	 * soit lu (vu le 2026-12-29 : le cas 91 passait le 28 et plus le 29). À
+	 * défaut seulement, un à un : chacun ne compte que s'il laisse une date
+	 * qui existe. */
+	{
+		int ea = sa ? calendrier_entier(sa) : a;
+		int em = sm ? calendrier_entier(sm) + 1 : m;
+		int ej = sj ? calendrier_entier(sj) : j;
+
+		if (date_existe(ea, em, ej)) {
+			a = ea; m = em; j = ej;
+		} else {
+			if (sa && (v = calendrier_entier(sa), date_existe(v, m, j)))
+				a = v;
+			if (sm && (v = calendrier_entier(sm) + 1, date_existe(a, v, j)))
+				m = v;
+			if (sj && (v = calendrier_entier(sj), date_existe(a, m, v)))
+				j = v;
+		}
+	}
 	g_snprintf(texte, sizeof(texte), "%04d-%02d-%02d", a, m, j);
 	if (el && el->data) {
 		/* l'ancien texte appartient à l'analyseur : il n'est pas libéré ici */

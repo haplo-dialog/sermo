@@ -2,7 +2,7 @@
 
 [Français](README.md)
 
-Sixty ready-to-run scripts, five per job, that show what sermo is for in real work:
+Sixty-five ready-to-run scripts, five per job, that show what sermo is for in real work:
 backing up a folder, filing an expense claim, entering measurements in a workshop,
 converting a video, configuring a server over SSH…
 
@@ -13,7 +13,7 @@ port returns the same values as gtk3sermo, the reference.
 The scripts' interface and comments are in French (the folder names too); this file
 describes them in English.
 
-## The twelve jobs
+## The thirteen jobs
 
 | Folder | Job | Suggested port |
 |---|---|---|
@@ -29,6 +29,13 @@ describes them in English.
 | `10-securite-informatique` | IT security | gtk3sermo, ncursessermo |
 | `11-serveur-sans-ecran` | headless server | ncursessermo |
 | `12-web-local-intranet` | local web, intranet | htmlsermo |
+| `13-supervision` | monitoring, dashboards | gtk3sermo, qt6sermo; lvglsermo on a dedicated screen |
+
+The scripts of `13-supervision` draw their measurements as a dial, a curve, a
+ring or a figure (`render="gauge"`, `"trend"`, `"ring"`, `"shape"`). These
+renderings need the optional `libsermo-rendus1` package; without it, or on
+ncurses, the same dialogs show ordinary bars and return the same values. They
+are what brings the renderings into the acceptance test of the ports.
 
 Each script states at its top its job, its need, the command it wraps, the suggested
 port and what is lost in a terminal.

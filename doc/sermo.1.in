@@ -474,6 +474,17 @@ condition. Images are not concerned. With
 .BR SERMO_ALLOWED_CMDS ,
 which closes commands, it lets you show an XML you did not write.
 .TP
+.B SERMO_NO_METRON
+When set to
+.BR 1 ,
+the optional gauge renderings
+.RB ( render=
+"gauge", "trend", "ring", "shape", since 3.4.0) are not drawn: ordinary bars
+are shown instead. The values returned by the dialog are the same either way.
+Without this variable, the renderings are drawn only if the optional
+.B libsermo\-rendus1
+package is installed.
+.TP
 .B SERMO_SHELL
 The shell used for the fallback: the absolute path of an executable program
 (for example

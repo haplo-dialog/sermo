@@ -570,7 +570,7 @@ Certaines affirmations de ce document ne sont gardées par aucun banc de
   correctif, ou avis public avec contournement, au plus tard **90 jours** après
   le signalement, plus tôt si la faille est déjà publique.
 - **Versions suivies** : seule la dernière ligne publiée reçoit des
-  correctifs : la 3.3.x (3.3.0 du 2026-11-18). La ligne 1.x n'en reçoit plus : passez à la 3.x
+  correctifs : la 3.4.x (3.4.0 du 2026-12-30). La ligne 1.x n'en reçoit plus : passez à la 3.x
   ([MIGRATION.md](MIGRATION.md)).
 - Si vous le souhaitez, votre nom figure dans le [CHANGELOG.md](CHANGELOG.md) avec
   le correctif.

@@ -43,6 +43,20 @@ relève de la licence du projet, sauf s'il figure dans le tableau ci-dessous.
 | `tests/xml/*.xml`, `sermo-backend-qt6/examples/*/demo.sh`, et les exemples écrits pour sermo qui le déclarent dans leur en-tête (`examples/showcase/`, `examples/system-tools/`), les scripts métier (`examples/metiers/`), les boîtes à outils (`examples/boites-a-outils/`), les exemples Modbus et OPC UA (`examples/modbus/`, `examples/opcua/`), les scripts `examples/mavlink/drone-lecture.sh`, `drone-commande.sh` et `drone-pilotage.sh`, l'exemple de la 3.2.0 (`examples/camera-capture/`), les quinze exemples de la 3.1.0 (`examples/approbation/`, `bluetooth-scan/`, `bus-can/`, `camera-apercu/`, `certificat-tls/`, `dns-testeur/`, `domotique-mqtt/`, `gnss-moniteur/`, `heure-ntp/`, `journal-direct/`, `lecteur-media/`, `liaison-serie/`, `reseau-testeur/`, `usb-moniteur/`, `wifi-scan/`), et `contrib/trousses/` | CC0-1.0 | — |
 | Icônes des exemples `button`, `togglebutton`, `pfeme` (héritées de gtkdialog) | GPL-2 ou LGPL-2.1 : voir le fichier `COPYING-*-icons` posé à côté | projets elementary, fast-forward, nuvola |
 
+## La bibliothèque de rendu des jauges
+
+`libsermocore/rendus/metron/` — quatre fichiers et leur essai, d'où sort
+`libmetron-rendu.so.0` — est sous **GPL-2.0-or-later**, comme le reste de
+sermo ; titulaire : S. Cage. Ce code a été écrit pour Metron, un autre
+logiciel du même auteur, où il est sous GPL-3.0-or-later. Son auteur l'a placé
+ici sous la licence de sermo le 2026-12-28 ; il a gardé son nom de
+bibliothèque.
+
+sermo ne charge que cette bibliothèque-ci : celle que le paquet
+`libsermo-rendus1` pose dans son dossier privé, ou celle qui est construite à
+côté du programme. Une bibliothèque du même nom installée par un autre
+logiciel n'est jamais chargée.
+
 ## Provenance — de quoi sermo descend exactement
 
 sermo part de **gtkdialog 0.8.3** (`PACKAGE_VERSION='0.8.3'`, déclaré par le

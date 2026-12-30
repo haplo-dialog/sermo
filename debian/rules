@@ -75,10 +75,26 @@ override_dh_auto_install:
 	dh_auto_install --sourcedirectory=libsermocore --builddirectory=$(B)/coeur-paquet --destdir=debian/sermo-core-dev
 	# qt6 a ses règles : binaire, page de manuel, icône, lanceur, AppStream.
 	dh_auto_install --sourcedirectory=sermo-backend-qt6 --builddirectory=$(B)/qt6 --destdir=debian/sermo-backend-qt6
+	# Les règles d'installation de qt6 posent aussi le module de rendus (utile à
+	# qui installe ce port depuis les sources). Ici il a son paquet,
+	# libsermo-rendus1 : le laisser dans celui de qt6 mettrait les deux paquets en
+	# conflit de fichiers (vu le 2026-12-27 à la première construction).
+	rm -f debian/sermo-backend-qt6/usr/$(LIBDIR)/libsermo-rendus.so*
+	rm -rf debian/sermo-backend-qt6/usr/$(LIBDIR)/sermo
 	set -e; for p in gtk3 gtk4 fltk1 efl1 sdl3 lvgl ncurses html; do \
 	    install -D -m 0755 $(B)/$$p/$${p}sermo debian/sermo-backend-$$p/usr/bin/$${p}sermo; \
 	done
 	install -D -m 0755 $(B)/lvgl-leger/lvglsermo debian/sermo-backend-lvgl-leger/usr/bin/lvglsermo
+	# Le module de rendus (render="gauge", "trend", "ring", "shape") : chaque
+	# port sans Cairo le construit à côté de lui pour ses bancs ; un seul est
+	# livré, dans son paquet, et les ports le chargent à la demande par son
+	# nom. Aucun binaire de port n'est lié à Cairo ni à Pango.
+	install -D -m 0644 $(B)/html/libsermo-rendus.so.1.0.0 debian/libsermo-rendus1/usr/$(LIBDIR)/libsermo-rendus.so.1.0.0
+	ln -sf libsermo-rendus.so.1.0.0 debian/libsermo-rendus1/usr/$(LIBDIR)/libsermo-rendus.so.1
+	# La bibliothèque qui dessine (libsermocore/rendus/metron/), dans le dossier
+	# privé de sermo : gtk3, gtk4 et le module ci-dessus l'y cherchent. Chaque
+	# port la construit à côté de lui pour ses bancs ; une seule est livrée.
+	install -D -m 0644 $(B)/html/libmetron-rendu.so.0 debian/libsermo-rendus1/usr/$(LIBDIR)/sermo/libmetron-rendu.so.0
 	install -D -m 0644 $(B)/sermo.1 debian/sermo-backend-lvgl-leger/usr/share/man/man1/lvglsermo.1
 	install -D -m 0644 $(B)/sermo.info debian/sermo-backend-lvgl-leger/usr/share/info/lvglsermo.info
 	# Pages de manuel : propres à gtk3 et gtk4 ; la page générique pour les autres.
@@ -185,8 +201,8 @@ override_dh_auto_install:
 #
 # ⚠️ --link-doc ne franchit pas la frontière « all » / « any » : debhelper
 # refuse activement la combinaison depuis le niveau de compatibilité 10. Les
-# vingt paquets « any » (sermo-core-dev, les dix paquets sermo-backend-* dont
-# lvgl-leger, sermoia-mcp et les huit paquets des programmes d'aide
+# vingt et un paquets « any » (sermo-core-dev, les dix paquets sermo-backend-* dont
+# lvgl-leger, libsermo-rendus1, sermoia-mcp et les huit paquets des programmes d'aide
 # sermo-source-* et sermo-cible-*) gardent leur propre
 # copyright ; pour eux, le gain vient du changelog amont retiré ci-dessus.
 override_dh_installdocs:
@@ -194,12 +210,12 @@ override_dh_installdocs:
 	dh_installdocs -Nsermo-doc -Nsermo-core-dev -Nsermo-backend-gtk3 \
 	  -Nsermo-backend-gtk4 -Nsermo-backend-qt6 -Nsermo-backend-fltk1 \
 	  -Nsermo-backend-efl1 -Nsermo-backend-sdl3 -Nsermo-backend-lvgl -Nsermo-backend-lvgl-leger \
-	  -Nsermo-backend-ncurses -Nsermo-backend-html -Nsermoia-mcp -Nsermoman-mcp \
+	  -Nsermo-backend-ncurses -Nsermo-backend-html -Nlibsermo-rendus1 -Nsermoia-mcp -Nsermoman-mcp \
 	  -Nsermo-source-modbus -Nsermo-source-opcua -Nsermo-source-mqtt -Nsermo-cible-mqtt -Nsermo-source-mavlink -Nsermo-cible-mavlink -Nsermo-source-media -Nsermo-cible-media --link-doc=sermo-doc
 	dh_installdocs -psermo-core-dev -psermo-backend-gtk3 -psermo-backend-gtk4 \
 	  -psermo-backend-qt6 -psermo-backend-fltk1 -psermo-backend-efl1 \
 	  -psermo-backend-sdl3 -psermo-backend-lvgl -psermo-backend-lvgl-leger -psermo-backend-ncurses \
-	  -psermo-backend-html -psermoia-mcp -psermoman-mcp \
+	  -psermo-backend-html -plibsermo-rendus1 -psermoia-mcp -psermoman-mcp \
 	  -psermo-source-modbus -psermo-source-opcua -psermo-source-mqtt -psermo-cible-mqtt -psermo-source-mavlink -psermo-cible-mavlink -psermo-source-media -psermo-cible-media
 
 override_dh_installchangelogs:

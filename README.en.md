@@ -32,7 +32,7 @@ What comes from upstream and what was written here is counted file by file in
 
 ## Project status
 
-- Version **3.3.0**. sermo has **a single maintainer**, S. Cage. There is no team
+- Version **3.4.0**. sermo has **a single maintainer**, S. Cage. There is no team
   behind it: an answer may take time.
 - Part of the code, documentation and tests was written with the help of an AI
   (Claude, by Anthropic), under the maintainer's direction. The maintainer tests
@@ -52,6 +52,12 @@ What comes from upstream and what was written here is counted file by file in
   mode, go to a point, disarm — only if a `pilotage` line of the allow-list
   permits it, two presses per order); sound and video, played by mpv. The
   packages are under "Install".
+- **Optional gauge renderings** (3.4.0): a `<levelbar>` drawn as an arc with
+  thresholds or as a curve, a box of gauges as a ring or a free shape, through
+  the `render` attribute. The drawing comes from the optional
+  `libsermo-rendus1` package; without it, ordinary bars and the same values. On eight ports: ncurses keeps its
+  bars; not on Windows. See the [manual](MANUEL_UTILISATEUR.en.md),
+  "levelbar".
 - **Drone piloting is experimental.** Tested against a simulated ArduPilot
   Copter (SITL) and a fake drone, **never on a real drone**. Flying an aircraft is the
   remote pilot's responsibility and falls under the regulations of their
@@ -78,8 +84,8 @@ on benches that anyone can replay:
 - **Two commands, the same everywhere**: `bash ci/construire.sh` builds the core
   and the nine ports, `bash ci/bancs.sh` runs every bench. The CI runs these two
   scripts and nothing else; at home you get the same result. Last full run:
-  345 benches, 0 failures (2026-11-17) — 344 where simulated ArduPilot is not
-  installed, its bench only running with it.
+  with ASan and UBSan, 404 benches, 0 failures (2026-12-30); the bench against simulated ArduPilot,
+  which only runs where it is installed, was played separately: green.
 - **One reference**: gtk3sermo. The behaviour bench opens each case on the nine
   ports and compares the values returned with those of gtk3sermo. When a port
   differs, the port is fixed; the expected value is never changed.
@@ -222,26 +228,52 @@ for Android, the BSDs and macOS there are only the recipes.
 ## Install
 
 There is no apt repository. The Debian packages are attached to the
-[**v3.3.0**](https://gitlab.com/haplo-dialog/sermo/-/releases/v3.3.0) release,
+[**v3.4.0**](https://gitlab.com/haplo-dialog/sermo/-/releases/v3.4.0) release,
 with their checksums: download, check, install.
 
 ```sh
-U=https://gitlab.com/api/v4/projects/85674825/packages/generic/sermo/3.3.0
-for f in sermo-backend-gtk3_3.3.0-1_amd64.deb sermo-gtkdialog_3.3.0-1_all.deb \
-         sermo-doc_3.3.0-1_all.deb SHA256SUMS SHA256SUMS.asc; do
-    curl -fLO "$U/$f"
-done
+(
+set -eu
+V=3.4.0
+U=https://gitlab.com/api/v4/projects/85674825/packages/generic/sermo/$V
+E=66C7F4AD7A58A037967F833937999F997570F1ED
+P="sermo-backend-gtk3_$V-1_amd64.deb"
+D=$(mktemp -d); chmod 755 "$D"; cd "$D"
+for f in $P SHA256SUMS SHA256SUMS.asc; do curl -fLO "$U/$f"; done
 curl -fLO https://haplo-dialog.fr/cle-haplo-dialog.asc
-gpg --import cle-haplo-dialog.asc
-gpg --verify SHA256SUMS.asc SHA256SUMS
-sha256sum --ignore-missing -c SHA256SUMS
-sudo apt install ./sermo-backend-gtk3_3.3.0-1_amd64.deb \
-                 ./sermo-gtkdialog_3.3.0-1_all.deb \
-                 ./sermo-doc_3.3.0-1_all.deb
+export GNUPGHOME="$D/cles"; mkdir -m 700 "$GNUPGHOME"
+gpg --quiet --import cle-haplo-dialog.asc
+gpg --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS 2>/dev/null \
+    | grep -q "^\[GNUPG:\] VALIDSIG .* $E\$" || { echo "signature refused: nothing is installed" >&2; exit 1; }
+for f in $P; do
+    grep -x "[0-9a-f]\{64\}  $f" SHA256SUMS | sha256sum -c - || { echo "$f : checksum missing or wrong: nothing is installed" >&2; exit 1; }
+done
+sudo apt install $(printf ' ./%s' $P)
+)
 ```
 
-For another port, replace `gtk3` with `gtk4`, `qt6`, `fltk1`, `efl1`, `sdl3`,
-`lvgl`, `ncurses` or `html`. The packages are built on **Debian testing (amd64)** and require its
+The block works in a fresh directory and **stops at the first failed check**: a
+download that fails, a signature that is missing or made by another key than the
+one whose fingerprint is on the `E=` line, a package missing from the signed list
+or whose checksum differs — in all these cases `apt` is not called.
+
+The `P=` line says what to install. Another port, alone (`gtk4`, `qt6`, `fltk1`,
+`efl1`, `sdl3`, `lvgl`, `ncurses` or `html`):
+
+```sh
+P="sermo-backend-qt6_$V-1_amd64.deb"
+```
+
+The `gtkdialog` command, for existing scripts (it requires the GTK 3 port and
+`sermo-doc`):
+
+```sh
+P="sermo-backend-gtk3_$V-1_amd64.deb sermo-gtkdialog_$V-1_all.deb sermo-doc_$V-1_all.deb"
+```
+
+The gauge renderings on top of a port: add `libsermo-rendus1_$V-1_amd64.deb`.
+
+The packages are built on **Debian testing (amd64)** and require its
 library versions (Qt ≥ 6.11.2 for qt6, glibc ≥ 2.43 for sdl3…). Elsewhere,
 compile from source.
 
@@ -305,7 +337,7 @@ container). Compiled from source without `install`: delete the build directory.
 
 ## Coming from 1.x
 
-Install the current (3.3.0) packages of the ports you use (`sermo-backend-gtk3`,
+Install the current (3.4.0) packages of the ports you use (`sermo-backend-gtk3`,
 `sermo-gtkdialog`…): apt removes the 1.x packages they replace (`gtk3sermo`,
 `gtksermo`…). The commands keep their names. What changes and what to do:
 [MIGRATION.en.md](MIGRATION.en.md).

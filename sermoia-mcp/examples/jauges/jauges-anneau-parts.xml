@@ -1,0 +1,15 @@
+<!-- Anneau (camembert creux, répartition) : render="ring" sur une <hbox> ou une
+     <vbox> qui ne contient QUE des <levelbar> (12 au plus), dont l'étendue part
+     de 0. Une part par jauge, le total au centre, numéro et valeur en légende.
+     Demande le paquet facultatif libsermo-rendus1 ; sans lui, les barres. -->
+<window title="Répartition en anneau" width-request="420">
+  <vbox spacing="8">
+    <text><label>Espace occupé (Go) : 1 système, 2 documents, 3 photos</label></text>
+    <hbox render="ring">
+      <levelbar range-min="0" range-max="200"><variable>SYSTEME</variable><default>40</default></levelbar>
+      <levelbar range-min="0" range-max="200"><variable>DOCUMENTS</variable><default>25</default></levelbar>
+      <levelbar range-min="0" range-max="200"><variable>PHOTOS</variable><default>90</default></levelbar>
+    </hbox>
+    <button ok></button>
+  </vbox>
+</window>

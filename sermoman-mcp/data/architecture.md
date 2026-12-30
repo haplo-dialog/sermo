@@ -144,7 +144,7 @@ pointant `PKG_CONFIG_PATH` sur le préfixe d'install voulu (neutre / gtk3 / gtk4
 
 ---
 
-## 5. Packaging — 27 paquets .deb (3.1.0)
+## 5. Packaging — 28 paquets .deb (3.4.0)
 
 sermo produit des paquets **séparés** : un cœur de développement, un backend par
 toolkit, un paquet de compatibilité, un programme d'aide par source ou cible, et
@@ -163,6 +163,7 @@ deux serveurs MCP.
 | `sermo-backend-lvgl-leger` | le même `lvglsermo`, construit sans ThorVG | ses bibliothèques ; en conflit avec `sermo-backend-lvgl` |
 | `sermo-backend-ncurses` | binaire `ncursessermo` | ncursesw (terminal) |
 | `sermo-backend-html` | binaire `htmlsermo` | aucune bibliothèque graphique |
+| `libsermo-rendus1` | module de rendus chargé à la demande par qt6, fltk1, efl1, sdl3, lvgl et html (3.4.0) ; facultatif | Cairo, Pango |
 | `sermo-doc` | manuel Texinfo et documentation commune | rien |
 | `sermo-gtkdialog` | lien `/usr/bin/gtkdialog → gtk3sermo` | `sermo-backend-gtk3` |
 | `gtk3sermo` | vide — transition depuis la 1.x | `sermo-backend-gtk3` |
@@ -180,9 +181,9 @@ deux serveurs MCP.
 | `sermoia-mcp` | serveur MCP qui fait vérifier et rendre un dialogue | un des neuf ports |
 | `sermoman-mcp` | ce serveur de documentation | `python3` |
 
-Soit **27 paquets** (compte de `debian/control`, mesuré le 2026-10-18), dont 20
-« Architecture: any » (`sermo-core-dev` + 10 paquets de ports + 8 programmes
-d'aide + `sermoia-mcp`) et 7 « Architecture: all » (`sermo-doc`,
+Soit **28 paquets** (compte de `debian/control`, mesuré le 2026-12-27), dont 21
+« Architecture: any » (`sermo-core-dev` + 10 paquets de ports + `libsermo-rendus1`
++ 8 programmes d'aide + `sermoia-mcp`) et 7 « Architecture: all » (`sermo-doc`,
 `sermo-gtkdialog`, 4 paquets de transition depuis la 1.x, `sermoman-mcp`), plus
 les paquets `-dbgsym`. L'écriture (`sermo-cible-*`)
 vit dans ses propres paquets : qui n'installe que la lecture ne peut rien publier.
@@ -214,7 +215,7 @@ Aucune étape n'avance avec un banc rouge. Trois portes gardent chaque backend
   sans affichage. Attendu : **55 PASS**.
 - **Comportement** — `tests/comportement/` (aussi via `run_all.sh`) : les valeurs
   exportées (`VAR="valeur"`) doivent être **identiques** à celles de l'étalon
-  `gtk3sermo`. Attendu : **95/95** (3.3.0). Chaque cas se ferme seul, par un `<timer>`
+  `gtk3sermo`. Attendu : **103/103** (3.4.0). Chaque cas se ferme seul, par un `<timer>`
   déclenchant `exit:fin` ou (cas 41-42) par une barre de progression arrivée à 100, ou (cas 94) par `activate:` sur un bouton nu ; ncurses joue ce banc en mode **batch headless**, html en écrivant sa page vers `/dev/null`.
 - **Garde** — jeu de scripts `tests/garde_*.sh` : durcissement du binaire,
   échappement de la sortie (les valeurs à risque ne repassent pas par le shell),

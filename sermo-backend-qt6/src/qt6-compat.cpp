@@ -241,9 +241,26 @@ extern "C" {
 extern int option_print_ir;    /* gboolean (gint) défini dans gtkdialog.c */
 extern char *option_render_png; /* --render-png FILE : rendu offscreen (gtkdialog.c) */
 
+/* À la sortie du programme : les destructions remises à plus tard
+ * (deleteLater, voir sermo_be_window_close) sont abandonnées.
+ * « closewindow: » de la seule fenêtre fait sortir le cœur par exit() juste
+ * après la fermeture : Qt jouait alors la destruction de la fenêtre pendant
+ * l'arrêt, une fois sa plate-forme démontée, et le programme finissait sur une
+ * erreur de segmentation — après avoir écrit ses valeurs, donc sans qu'aucun
+ * banc le voie (mesuré le 2026-12-28, hors écran comme sur un serveur X ;
+ * présent depuis que qt6 joue closewindow:, 3.3.0). Le processus se termine :
+ * il n'y a rien à détruire. Enregistrée APRÈS la création de l'application,
+ * cette fonction passe AVANT les sorties de Qt. */
+static void qt6_avant_sortie(void) {
+    QCoreApplication::removePostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
 void sermo_be_app_init(int *argc, char ***argv) {
     if (option_print_ir) return;               /* parse seul : pas de QApplication */
-    if (!qt6_app) qt6_app = new QApplication(*argc, *argv);
+    if (!qt6_app) {
+        qt6_app = new QApplication(*argc, *argv);
+        atexit(qt6_avant_sortie);
+    }
     qt6_theme_icones_par_defaut();
     qt6_palette_systeme();
 }

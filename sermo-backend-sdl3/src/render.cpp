@@ -27,6 +27,8 @@
 
 #include <SDL3/SDL_dialog.h>
 #include <SDL3/SDL_misc.h>
+#include "widget_metron.h"
+#include "sermo_rendus_client.h"   /* le dessin commun, pris dans le module à la demande */
 #include "render.h"
 
 /* ImGui + SDL3 backend headers — à adapter selon votre layout ImGui */
@@ -38,6 +40,7 @@
 #include <SDL3/SDL_opengl.h>
 #include "image_load.h"
 #include "sermo_icon_theme.h"
+#include "sermo_icone.h"
 
 #include <cstdio>
 #include <cstring>
@@ -374,6 +377,128 @@ static bool node_icon_texture(WidgetNode *node)
     return true;
 }
 
+/* ─── Rendus render="gauge", "trend", "ring", "shape" (widget_metron.h) ───── */
+
+/* Nombre de cadres (<frame>) ouverts autour de ce qui se dessine. Un cadre a
+ * son propre fond : une image posée dedans doit le prendre, sinon elle y
+ * laisse un carré de la couleur de la fenêtre (vu le 2026-12-27). */
+static int g_metron_cadres = 0;
+
+/* Fond et encre du thème en cours, de 0 à 1 : le fond du cadre quand on est
+ * dans un cadre (posé sur celui de la fenêtre s'il est translucide). */
+static void metron_couleurs(double fond[3], double encre[3])
+{
+    ImVec4 f = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
+    if (g_metron_cadres > 0) {
+        const ImVec4 c = ImGui::GetStyleColorVec4(ImGuiCol_ChildBg);
+        f.x = c.x * c.w + f.x * (1.0f - c.w);
+        f.y = c.y * c.w + f.y * (1.0f - c.w);
+        f.z = c.z * c.w + f.z * (1.0f - c.w);
+    }
+    const ImVec4 e = ImGui::GetStyleColorVec4(ImGuiCol_Text);
+    fond[0] = f.x; fond[1] = f.y; fond[2] = f.z;
+    encre[0] = e.x; encre[1] = e.y; encre[2] = e.z;
+}
+
+/* Envoie le tampon rouge-vert-bleu en texture (celle du nœud, créée au besoin),
+ * puis le libère. */
+static void metron_texture(SdlMetron *m, unsigned char *rvb, int l, int h)
+{
+    GLuint tex = m->texture;
+    if (!tex) glGenTextures(1, &tex);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);      /* lignes de 3 octets par pixel, sans bourrage */
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, l, h, 0, GL_RGB, GL_UNSIGNED_BYTE, rvb);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    sermo_metron_image_liberer(rvb);
+    m->texture = tex;
+}
+
+/* Le dessin est-il encore celui de ces valeurs et de cette taille ? Sinon les
+ * retient, pour la prochaine fois. */
+static bool metron_a_jour(SdlMetron *m, const double *valeurs, int n, int l, int h)
+{
+    bool pareil = m->fait && m->l == l && m->h == h && m->n_vus == n && m->serie_vue == m->serie;
+    for (int i = 0; pareil && i < n; i++)
+        pareil = m->vus[i] == valeurs[i];
+    if (pareil) return true;
+    m->fait = 1; m->l = l; m->h = h; m->n_vus = n; m->serie_vue = m->serie;
+    for (int i = 0; i < n; i++) m->vus[i] = valeurs[i];
+    return false;
+}
+
+/* Jauge en arc ou courbe. Vrai : l'image est posée. Faux : la barre ordinaire. */
+static bool metron_niveau(WidgetNode *node, ImVec2 sz)
+{
+    SdlMetron *m = (SdlMetron *)node->metron;
+    if (!m) return false;
+    int l = sz.x > 0 ? (int)sz.x : m->place_l;
+    const int h = sz.y > 0 ? (int)sz.y : m->place_h;
+    /* Jamais plus large que la place offerte (la courbe sortait coupée à
+     * droite), et au milieu de cette place (la jauge était collée à gauche) —
+     * vu le 2026-12-27 sur les images du site. */
+    const float place = ImGui::GetContentRegionAvail().x;
+    if (sz.x <= 0 && place >= 32.0f && (float)l > place) l = (int)place;
+    const double v = node->state.levelbar.value;
+    if (!metron_a_jour(m, &v, 1, l, h)) {
+        double fond[3], encre[3];
+        metron_couleurs(fond, encre);
+        unsigned char *rvb = m->rendu == SDL_METRON_ARC
+            ? sermo_metron_image_jauge(l, h, v, node->state.levelbar.min, node->state.levelbar.max,
+                                       m->bas, m->haut, fond, encre)
+            : sermo_metron_image_courbe(l, h, m->courbe, node->state.levelbar.min,
+                                        node->state.levelbar.max, m->bas, m->haut, fond, encre);
+        m->echec = rvb == NULL;
+        if (rvb) metron_texture(m, rvb, l, h);
+    }
+    if (m->echec) return false;
+    if (place > (float)l) ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (place - (float)l) * 0.5f);
+    ImGui::Image((ImTextureID)(uintptr_t)m->texture, ImVec2((float)l, (float)h));
+    node->nat_w = (float)l; node->nat_h = (float)h;
+    return true;
+}
+
+/* Anneau ou forme libre d'une boîte de jauges. Vrai : l'image est posée, les
+ * enfants ne sont pas rendus. Faux : la boîte se rend comme d'habitude — pas
+ * de rendu demandé, autre chose qu'une <levelbar>, trop de jauges ; pour
+ * l'anneau une étendue qui ne part pas de zéro, pour la forme moins de trois
+ * jauges ou des bornes qui ne font pas une étendue ; ou dessin refusé. */
+static bool metron_boite(WidgetNode *node)
+{
+    SdlMetron *m = (SdlMetron *)node->metron;
+    if (!m) return false;
+    const bool forme = m->rendu == SDL_METRON_FORME;
+    double valeurs[SDL_METRON_JAUGES_MAX], mins[SDL_METRON_JAUGES_MAX], maxs[SDL_METRON_JAUGES_MAX];
+    int n = 0;
+    for (int i = 0; i < node->child_count; i++) {
+        const WidgetNode *ch = node->children[i];
+        if (ch->type != WT_LEVELBAR || n == SDL_METRON_JAUGES_MAX) return false;
+        if (forme ? !(ch->state.levelbar.max > ch->state.levelbar.min) : ch->state.levelbar.min != 0.0)
+            return false;
+        valeurs[n] = ch->state.levelbar.value;
+        mins[n] = ch->state.levelbar.min; maxs[n] = ch->state.levelbar.max;
+        n++;
+    }
+    if (n < (forme ? 3 : 1)) return false;
+    const int l = m->place_l, h = m->place_h;
+    if (!metron_a_jour(m, valeurs, n, l, h)) {
+        double fond[3], encre[3];
+        metron_couleurs(fond, encre);
+        unsigned char *rvb = forme
+            ? sermo_metron_image_forme(l, h, m->memoire, valeurs, mins, maxs, (unsigned)n, fond, encre)
+            : sermo_metron_image_anneau(l, h, valeurs, (unsigned)n, fond, encre);
+        m->echec = rvb == NULL;
+        if (rvb) metron_texture(m, rvb, l, h);
+    }
+    if (m->echec) return false;
+    ImGui::Image((ImTextureID)(uintptr_t)m->texture, ImVec2((float)l, (float)h));
+    node->nat_w = (float)l; node->nat_h = (float)h;
+    return true;
+}
+
 /* Applique Catppuccin — Mocha (sombre) ou Latte (clair). Les deux variantes
  * remplissent EXACTEMENT le meme jeu de roles ci-dessous ; seules les 16
  * constantes de palette changent. */
@@ -600,11 +725,43 @@ extern "C" int sermo_be_widget_etat(void *w, int quoi)
     }
 }
 
-static void export_float(const char *var, float val)
+/* La valeur d'une jauge ou d'une barre de progression, comme le port l'écrit
+ * en sortie : g_ascii_formatd, pour que la langue ne décide pas du séparateur
+ * décimal (« %.6g » par snprintf écrivait « 0,5 » sous fr_FR). */
+static void export_float(const char *var, double val)
 {
-    char buf[32];
-    snprintf(buf, sizeof(buf), "%.6g", (double)val);
-    set_widget_env_var(var, buf);
+    char buf[64];
+    set_widget_env_var(var, g_ascii_formatd(buf, sizeof buf, "%g", val));
+}
+
+/* La valeur d'une échelle : « %.Nf » avec N = digits, la règle de l'étalon et
+ * celle de widget_hscale_envvar_construct. Jusqu'à la 3.4.0 elle passait ici
+ * par un float et « %.6g » : digits= était ignoré et un grand nombre arrondi. */
+static void export_echelle(WidgetNode *node)
+{
+    char buf[512], format[8];
+    int d = node->state.scale.digits;
+    if (d < 0 || d > 15) snprintf(format, sizeof(format), "%%f");
+    else                 snprintf(format, sizeof(format), "%%.%df", d);
+    set_widget_env_var(node->var_name, g_ascii_formatd(buf, sizeof buf, format, node->state.scale.value));
+}
+
+/* Les bornes et le format passés au curseur d'ImGui, qui travaille ici en
+ * double. Avec des float, une étendue au-delà de 3,4e38 (range-max="1e70")
+ * arrêtait le programme sur une assertion d'ImGui (mesuré le 2026-12-28) ;
+ * en double, ImGui refuse encore au-delà de la moitié du plus grand double :
+ * les bornes d'affichage sont donc tenues en deçà. La valeur, elle, n'est pas
+ * touchée tant que l'utilisateur ne déplace pas le curseur. */
+static void echelle_bornes(const WidgetNode *node, double *mn, double *mx, char *format, size_t taille)
+{
+    const double limite = 1.0e300;
+    *mn = node->state.scale.min; *mx = node->state.scale.max;
+    if (!(*mn >= -limite)) *mn = -limite;    /* aussi pour « pas un nombre » */
+    if (!(*mx <=  limite)) *mx =  limite;
+    if (!(*mx >= *mn)) *mx = *mn;
+    int d = node->state.scale.digits;
+    if (d < 0 || d > 15) d = 0;
+    snprintf(format, taille, "%%.%df", d);
 }
 
 static void export_int(const char *var, int val)
@@ -1108,13 +1265,12 @@ static void render_widget(WidgetNode *node)
     /* ── HSCALE ──────────────────────────────────────────────────────────── */
     case WT_HSCALE: {
         ImGui::PushItemWidth(sz.x > 0 ? sz.x : 200.0f);
-        float v = (float)node->state.scale.value;
-        float mn = (float)node->state.scale.min;
-        float mx = (float)node->state.scale.max;
-        const char *fmt = (node->state.scale.step >= 1.0) ? "%.0f" : "%.2f";
-        if (ImGui::SliderFloat(label, &v, mn, mx, fmt)) {
+        double v = node->state.scale.value, mn, mx;
+        char fmt[8];
+        echelle_bornes(node, &mn, &mx, fmt, sizeof fmt);
+        if (ImGui::SliderScalar(label, ImGuiDataType_Double, &v, &mn, &mx, fmt)) {
             node->state.scale.value = v;
-            if (node->var_name) export_float(node->var_name, v);
+            if (node->var_name) export_echelle(node);
         }
         ImGui::PopItemWidth();
         break;
@@ -1122,14 +1278,13 @@ static void render_widget(WidgetNode *node)
 
     /* ── VSCALE ──────────────────────────────────────────────────────────── */
     case WT_VSCALE: {
-        float v = (float)node->state.scale.value;
-        float mn = (float)node->state.scale.min;
-        float mx = (float)node->state.scale.max;
+        double v = node->state.scale.value, mn, mx;
+        char fmt[8];
+        echelle_bornes(node, &mn, &mx, fmt, sizeof fmt);
         float h = sz.y > 0 ? sz.y : 150.0f;
-        const char *fmt = (node->state.scale.step >= 1.0) ? "%.0f" : "%.2f";
-        if (ImGui::VSliderFloat(label, {20.0f, h}, &v, mn, mx, fmt)) {
+        if (ImGui::VSliderScalar(label, {20.0f, h}, ImGuiDataType_Double, &v, &mn, &mx, fmt)) {
             node->state.scale.value = v;
-            if (node->var_name) export_float(node->var_name, v);
+            if (node->var_name) export_echelle(node);
         }
         break;
     }
@@ -1148,6 +1303,7 @@ static void render_widget(WidgetNode *node)
 
     /* ── LEVELBAR ────────────────────────────────────────────────────────── */
     case WT_LEVELBAR: {
+        if (metron_niveau(node, sz)) break;      /* render="gauge" ou "trend" */
         float mn   = node->state.levelbar.min;
         float mx   = node->state.levelbar.max;
         float val  = node->state.levelbar.value;
@@ -1700,6 +1856,7 @@ static void render_widget(WidgetNode *node)
     }
 
     case WT_HBOX: {
+        if (metron_boite(node)) break;           /* render="ring" ou "shape" */
         /* Rangee, parite gtk3 (widget_hbox.c). Les enfants y sont ranges par
          * la FIN (pack_end) : sans enfant extensible, la rangee est calee A
          * DROITE, cote a cote. La place en trop va, a parts egales, aux
@@ -1778,6 +1935,7 @@ static void render_widget(WidgetNode *node)
         break;
     }
     case WT_VBOX: {
+        if (metron_boite(node)) break;           /* render="ring" ou "shape" */
         /* une vbox DANS un hbox : ses enfants s'empilent (sinon g_in_hbox
          * restait vrai et la colonne entiere partait sur une seule ligne) */
         bool prev = g_in_hbox;
@@ -1846,6 +2004,7 @@ static void render_widget(WidgetNode *node)
         else cf |= ImGuiChildFlags_AutoResizeY;
         const float wrap_avant = g_wrap_w;
         if (!(cf & ImGuiChildFlags_AutoResizeX)) g_wrap_w = 0.0f;   /* la fenetre fille replie */
+        g_metron_cadres++;
         if (ImGui::BeginChild(id, fsz, cf)) {
             const ImGuiStyle &st = ImGui::GetStyle();
             float nw = 0.0f;
@@ -1870,6 +2029,7 @@ static void render_widget(WidgetNode *node)
             node->nat_h = y0 + nh + st.WindowPadding.y;
         }
         ImGui::EndChild();
+        g_metron_cadres--;
         g_wrap_w = wrap_avant;
         break;
     }
@@ -2132,8 +2292,11 @@ static void render_export_node(WidgetNode *node)
 
         case WT_HSCALE:
         case WT_VSCALE:
+            export_echelle(node);
+            break;
+
         case WT_LEVELBAR:
-            export_float(node->var_name, node->state.scale.value);
+            export_float(node->var_name, node->state.levelbar.value);
             break;
 
         case WT_SPINBUTTON:
@@ -2409,21 +2572,14 @@ int render_loop(WidgetNode *root, const char *title, int win_w, int win_h)
      * Latin-1 par le WM. On pose _NET_WM_NAME (UTF8_STRING) via X11. */
     sermo_x11_set_utf8_title(window, title ? title : "sdl3sermo");
 
-    /* Icone de fenetre = icone d'appli du port (sdl3sermo/sdl3dialog) */
+    /* Icône de fenêtre : le logo porté par le binaire (sermo_icone.h), le même
+     * que le paquet soit installé ou non. Jusqu'au 2026-12-27 elle était
+     * cherchée dans le thème d'icônes sous « sdl3sermo » puis « sdl3dialog » :
+     * une vieille icône de ce nom, restée sur le poste, passait devant le logo. */
     {
-        char *ip = sermo_icon_lookup("sdl3sermo", 32);
-        if (!ip) ip = sermo_icon_lookup("sdl3dialog", 32);
-        if (ip) {
-            int iw = 0, ih = 0;
-            unsigned char *rgba = sermo_image_load_rgba(ip, 32, &iw, &ih);
-            if (rgba) {
-                SDL_Surface *surf = SDL_CreateSurfaceFrom(iw, ih,
-                    SDL_PIXELFORMAT_RGBA32, rgba, iw * 4);
-                if (surf) { SDL_SetWindowIcon(window, surf); SDL_DestroySurface(surf); }
-                free(rgba);
-            }
-            free(ip);
-        }
+        SDL_Surface *surf = SDL_CreateSurfaceFrom(SERMO_ICONE_COTE, SERMO_ICONE_COTE,
+            SDL_PIXELFORMAT_RGBA32, (void *)SERMO_ICONE_RVBA, SERMO_ICONE_COTE * 4);
+        if (surf) { SDL_SetWindowIcon(window, surf); SDL_DestroySurface(surf); }
     }
 
     /* ── ImGui init ────────────────────────────────────────────────────── */

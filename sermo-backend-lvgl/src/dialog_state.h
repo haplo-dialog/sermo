@@ -145,6 +145,7 @@ typedef struct WidgetNode {
     char        *texte_libre; /* <comboboxentry> : <default> absent de la liste, entier
                                * (state.list.filter n'en garde que 255 octets, pour l'affichage) */
     void        *lv;          /* lv_obj_t* qui montre ce nœud (port LVGL), NULL sinon */
+    void        *metron;      /* LvMetron* : rendu render=… demandé, module là (widget_metron.h) */
     int          lv_mesure_h; /* port LVGL : hauteur naturelle mesurée (onglets) */
 
     /* Propriétés de présentation (v2) */

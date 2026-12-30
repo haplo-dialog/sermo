@@ -31,6 +31,7 @@
 #include "stack.h"
 #include "widget_window.h"
 #include "sermo_icon_theme.h"
+#include "sermo_icone.h"
 #include <FL/Fl_PNG_Image.H>
 
 #include <string.h>
@@ -88,16 +89,13 @@ GtkWidget *widget_window_create(AttributeSet *Attr, tag_attr *attr, gint Type)
     /* Créer la fenêtre */
     Fl_Double_Window *win = new Fl_Double_Window(dw, dh, title);
     win->callback(window_close_cb, nullptr);
-    /* Icone de fenetre (barre de titre) = icone d'appli du port, comme
-     * gtk/qt. Cherchee dans le theme (fltk1sermo, puis fltk1dialog). */
+    /* Icône de fenêtre : le logo porté par le binaire (sermo_icone.h), le même
+     * que le paquet soit installé ou non. Jusqu'au 2026-12-27 elle était
+     * cherchée dans le thème d'icônes sous « fltk1sermo » puis « fltk1dialog » :
+     * une vieille icône de ce nom, restée sur le poste, passait devant le logo. */
     {
-        char *ip = sermo_icon_lookup("fltk1sermo", 32);
-        if (!ip) ip = sermo_icon_lookup("fltk1dialog", 32);
-        if (ip) {
-            Fl_RGB_Image *ic = new Fl_PNG_Image(ip);
-            if (ic && ic->w() > 0) win->icon(ic);
-            free(ip);
-        }
+        static Fl_RGB_Image logo(SERMO_ICONE_RVBA, SERMO_ICONE_COTE, SERMO_ICONE_COTE, 4);
+        win->icon(&logo);
     }
     if (!resizable) win->resizable((Fl_Widget *)nullptr);
     win->end();    /* le constructeur fait begin() : fermer tout de suite */

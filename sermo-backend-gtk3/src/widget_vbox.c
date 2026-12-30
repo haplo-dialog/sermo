@@ -33,6 +33,8 @@
 #include "widgets.h"
 #include "signals.h"
 #include "tag_attributes.h"
+#include "widgets_anneau.h"
+#include "widgets_forme.h"
 
 /* Defines */
 //#define DEBUG_CONTENT
@@ -173,6 +175,15 @@ GtkWidget *widget_vbox_create(
 #ifdef DEBUG_TRANSITS
 	fprintf(stderr, "%s(): Exiting.\n", __func__);
 #endif
+
+	/* render="ring" : les jauges de la boîte en un anneau (widgets_anneau.c). */
+	if (attr && (value = get_tag_attribute(attr, "render"))
+	    && g_ascii_strcasecmp(value, "ring") == 0)
+		widgets_anneau_installer(widget);
+	/* render="shape" : les jauges de la boîte en une forme libre (widgets_forme.c). */
+	if (attr && (value = get_tag_attribute(attr, "render"))
+	    && g_ascii_strcasecmp(value, "shape") == 0)
+		widgets_forme_installer(widget, get_tag_attribute(attr, "shape-echoes"));
 
 	return widget;
 }

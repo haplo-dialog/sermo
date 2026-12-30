@@ -19,6 +19,7 @@
 #include "widgets.h"
 #include "tag_attributes.h"
 #include "widget_vscale.h"
+#include "echelle.h"
 #include <cmath>
 #include <QtCore/QString>
 #include <QtCore/QByteArray>
@@ -54,21 +55,7 @@ GtkWidget *widget_vscale_create(AttributeSet *Attr, tag_attr *attr, gint Type)
      * de 10^digits pour honorer l'attribut digits=. */
     int digits = 0;
     if (attr) { const char *v = get_tag_attribute(attr, "digits"); if (v) digits = atoi(v); }
-    if (digits < 0)  digits = 0;
-    if (digits > 6)  digits = 6;
-    double facteur = 1.0;
-    for (int i = 0; i < digits; ++i) facteur *= 10.0;
-
-    QSlider *sl = new QSlider(Qt::Vertical);
-    sl->setMinimum((int)(vmin * facteur));
-    sl->setMaximum((int)(vmax * facteur));
-    sl->setSingleStep((int)((vstep > 0 ? vstep : 1) * facteur) > 0
-                      ? (int)((vstep > 0 ? vstep : 1) * facteur) : 1);
-        /* nearbyint, pas « +0.5 » : printf arrondit au PAIR le plus proche, donc
-     * « %.0f » de 2.5 rend 2 — c'est ce que fait l'étalon. Ajouter 0.5 rendait
-     * 3, et l'écart se voyait au banc. */
-    sl->setValue((int) nearbyint(vval * facteur));
-    sl->setProperty("sermoDigits", digits);
+    QSlider *sl = echelle_creer(Qt::Vertical, vmin, vmax, vstep, vval, digits);
 
     if (attr) {
         const char *v;
@@ -83,13 +70,7 @@ gchar *widget_vscale_envvar_construct(GtkWidget *widget)
 {
     QSlider *sl = static_cast<QSlider *>(widget);
     if (!sl) return g_strdup("0");
-    /* Règle de l'étalon : « %.Nf » avec N = digits. QString::number ne suit
-     * pas la locale — le séparateur reste le point, partout. */
-    int digits = sl->property("sermoDigits").toInt();
-    double facteur = 1.0;
-    for (int i = 0; i < digits; ++i) facteur *= 10.0;
-    QByteArray t = QString::number(sl->value() / facteur, 'f', digits).toUtf8();
-    return g_strdup(t.constData());
+    return echelle_texte(sl);
 }
 
 gchar *widget_vscale_envvar_all_construct(variable *var)
@@ -101,8 +82,7 @@ gchar *widget_vscale_envvar_all_construct(variable *var)
 void widget_vscale_clear(variable *var)
 {
     if (!var || !var->Widget) return;
-    QSlider *sl = static_cast<QSlider *>(var->Widget);
-    sl->setValue(sl->minimum());
+    echelle_vider(static_cast<QSlider *>(var->Widget));
 }
 
 void widget_vscale_refresh(variable *var)

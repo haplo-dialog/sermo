@@ -8,6 +8,7 @@
 # Usage    : ./modbus-lecture.sh [binaire sermo]
 #            MODBUS_HOTE (défaut 127.0.0.1) · MODBUS_PORT (défaut 5020, le faux automate ;
 #            502 pour un vrai) · MODBUS_ESCLAVE (défaut 1) · MODBUS_INTERVALLE en ms (défaut 1000)
+#            MODBUS_RENDU=gauge (cadrans) ou trend (courbes) : rendu des jauges, paquet libsermo-rendus1
 #            Essai sans automate : ./faux-automate.py & puis ./modbus-lecture.sh
 #
 # Les registres lus sont décrits dans REGISTRES, plus bas : à adapter à l'automate.
@@ -18,6 +19,10 @@ export SERMO="${SERMO:-sermo}"
 # Le script lui-même, pour les <input> : le shell de sermo lit la variable, sans
 # citation à refaire (printf %q écrit $'…' en locale C, que dash lit de travers).
 export SERMO_SCRIPT="$0"
+# Rendu des jauges : rien (barres), « gauge » (cadran) ou « trend » (courbe des
+# dernières valeurs). Les deux derniers demandent le paquet libsermo-rendus1 ;
+# sans lui, les barres restent, avec les mêmes valeurs.
+case "${MODBUS_RENDU:-}" in gauge|trend) RENDU=" render=\"$MODBUS_RENDU\"" ;; *) RENDU="" ;; esac
 export MODBUS_HOTE="${MODBUS_HOTE:-127.0.0.1}"
 export MODBUS_PORT="${MODBUS_PORT:-5020}"
 export MODBUS_ESCLAVE="${MODBUS_ESCLAVE:-1}"
@@ -47,8 +52,8 @@ $(while IFS='|' read -r n lib div unite min max; do
 	[ -n "$n" ] || continue
 	printf '        <text><label>%s</label></text>\n' "$(xml "$lib")"
 	if [ -n "$min" ]; then
-		printf '        <levelbar range-min="%s" range-max="%s" digits="1" space-expand="true" space-fill="true"><variable>JAUGE_%s</variable><input>exec "$SERMO_SCRIPT" --valeur %s</input></levelbar>\n' \
-			"$(xml "$min")" "$(xml "$max")" "$n" "$n"
+		printf '        <levelbar%s range-min="%s" range-max="%s" digits="1" space-expand="true" space-fill="true"><variable>JAUGE_%s</variable><input>exec "$SERMO_SCRIPT" --valeur %s</input></levelbar>\n' \
+			"$RENDU" "$(xml "$min")" "$(xml "$max")" "$n" "$n"
 	else
 		printf '        <text><label></label></text>\n'
 	fi

@@ -174,6 +174,7 @@ set(WIDGET_SOURCES
   src/widget_calendar.cpp
   src/widget_infobar.cpp
   src/widget_levelbar.cpp
+  src/widget_metron.cpp
   src/widget_spinner.cpp
   src/widget_aspectframe.cpp
   src/widget_drawingarea.cpp
@@ -262,6 +263,14 @@ target_link_libraries(qt6sermo PRIVATE
   Qt6::Widgets
   ${QTERMWIDGET_LIBRARIES}
 )
+
+# ─── Module de rendus, chargé à la demande (render="gauge", "trend", …) ─────
+# qt6sermo n'est lié ni à Cairo ni à Pango pour ces rendus : le dessin est pris
+# dans « libsermo-rendus.so.1 » (libsermocore/rendus/sermo_rendus_client.h et
+# module.cmake). Jusqu'au 2026-12-27 il était lié au binaire : +35 à +50 Kio par
+# port, et qt6 passait son plafond de poids (tests/garde_poids.sh).
+set(SERMO_RENDUS_PORT qt6sermo)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../libsermocore/rendus/module.cmake)
 
 
 # ─── LTO (Link-Time Optimization) en Release ─────────────────────────────

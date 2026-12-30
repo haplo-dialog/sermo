@@ -96,6 +96,7 @@ MOTIFS_COURANTE=(
     "\[\*\*v$V\*\*\]"                                # texte de ce lien
     "generic/sermo/$V"                               # registre de paquets
     "_$V-[0-9]+_"                                    # nom d'un .deb à installer
+    "^V=$V\$"                                        # bloc d'installation : la version des fichiers
     "Version \*\*$V\*\*"                             # README : ligne d'état
     "\*\*Version ?:\*\* $V"                          # en-tête du manuel
     "Version courante : \`$V\`"                      # heritage.md

@@ -132,6 +132,8 @@ typedef struct WidgetNode {
     int          fill;         /* space-fill : 1 vrai, -1 faux, 0 non dit */
     int          image_pos;    /* bouton à icône : 0 gauche, 1 droite, 2 haut, 3 bas (GtkPositionType) */
     gboolean     homogene;     /* <hbox>/<vbox homogeneous="true"> : cases égales */
+    int          metron;       /* rendu render=… demandé et possible (widget_metron.h) ; 0 : aucun */
+    double       metron_bas, metron_haut;   /* seuils de la jauge en arc ; NAN : aucun */
     float        row_w;        /* hbox : largeur mesuree de la rangee (cadre a droite) */
     unsigned     bg_rgba, fg_rgba;   /* background/foreground (0 = theme) */
     char        *tooltip;

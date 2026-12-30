@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- DESC: render="ring" sur une <hbox> ou une <vbox> de jauges ne change que le dessin : chaque <levelbar> rend sa valeur comme d habitude, sur les neuf ports, que la bibliotheque de rendu soit la ou non (le dessin lui-meme est dans tests/garde_anneau_metron.sh) -->
+<window><vbox>
+<hbox render="ring">
+<levelbar range-max="100"><variable>RA</variable><default>30</default></levelbar>
+<levelbar range-max="100"><variable>RB</variable><default>50</default></levelbar>
+<levelbar range-max="100"><variable>RC</variable><input>sh donnees/compteur.sh</input></levelbar>
+</hbox>
+<vbox render="ring">
+<levelbar range-max="10"><variable>VA</variable><default>4</default></levelbar>
+<levelbar range-max="10"><variable>VB</variable><default>6</default></levelbar>
+</vbox>
+<timer visible="false"><variable>_T</variable><action>refresh:RC</action><action>exit:fin</action></timer></vbox></window>

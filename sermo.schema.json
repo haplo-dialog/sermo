@@ -1,8 +1,8 @@
 {
  "_": "Généré par outils/schema/generer.py depuis le code de sermo (lexer, grammaire, ports). Ne pas éditer : régénérer. tests/garde_schema.sh refuse un fichier qui diverge.",
  "langage": "sermo-xml",
- "version": "3.3.0",
- "commit": "c650ec7",
+ "version": "3.4.0",
+ "commit": "5ba9961c",
  "xml_strict": false,
  "note_xml": "Dialecte hérité de gtkdialog : <button ok>, <input file>, <action mqtt …> portent des attributs nus ; ce n'est pas du XML strict. Le validateur de référence est l'analyseur du cœur : sermoia-mcp sermo_check, ou <port>sermo --print-ir.",
  "racine": "window",
@@ -581,6 +581,14 @@
      "gtk3",
      "gtk4"
     ],
+    "render": [
+     "gtk3",
+     "gtk4"
+    ],
+    "shape-echoes": [
+     "gtk3",
+     "gtk4"
+    ],
     "space-expand": [
      "gtk3",
      "gtk4",
@@ -639,6 +647,7 @@
      "gtk3",
      "gtk4",
      "qt6",
+     "efl1",
      "sdl3",
      "lvgl",
      "ncurses",
@@ -648,6 +657,7 @@
      "gtk3",
      "gtk4",
      "qt6",
+     "efl1",
      "sdl3",
      "lvgl",
      "ncurses",
@@ -657,6 +667,7 @@
      "gtk3",
      "gtk4",
      "qt6",
+     "efl1",
      "sdl3",
      "lvgl",
      "ncurses",
@@ -854,6 +865,22 @@
      "lvgl",
      "ncurses",
      "html"
+    ],
+    "render": [
+     "gtk3",
+     "gtk4"
+    ],
+    "threshold-high": [
+     "gtk3",
+     "gtk4"
+    ],
+    "threshold-low": [
+     "gtk3",
+     "gtk4"
+    ],
+    "trend-points": [
+     "gtk3",
+     "gtk4"
     ],
     "value": [
      "gtk4",
@@ -1798,6 +1825,14 @@
      "gtk3",
      "gtk4"
     ],
+    "render": [
+     "gtk3",
+     "gtk4"
+    ],
+    "shape-echoes": [
+     "gtk3",
+     "gtk4"
+    ],
     "space-expand": [
      "gtk3",
      "gtk4",
@@ -1859,6 +1894,7 @@
     "range-max": [
      "gtk4",
      "qt6",
+     "efl1",
      "sdl3",
      "lvgl",
      "ncurses",
@@ -1867,6 +1903,7 @@
     "range-min": [
      "gtk4",
      "qt6",
+     "efl1",
      "sdl3",
      "lvgl",
      "ncurses",
@@ -1875,6 +1912,7 @@
     "range-step": [
      "gtk4",
      "qt6",
+     "efl1",
      "sdl3",
      "lvgl",
      "ncurses",
@@ -2174,6 +2212,21 @@
    "qt6",
    "sdl3"
   ],
+  "render": [
+   "efl1",
+   "fltk1",
+   "html",
+   "lvgl",
+   "qt6",
+   "sdl3"
+  ],
+  "shape-echoes": [
+   "efl1",
+   "fltk1",
+   "lvgl",
+   "qt6",
+   "sdl3"
+  ],
   "space-expand": [
    "efl1",
    "fltk1",
@@ -2198,6 +2251,29 @@
    "html",
    "lvgl",
    "ncurses",
+   "qt6",
+   "sdl3"
+  ],
+  "threshold-high": [
+   "efl1",
+   "fltk1",
+   "html",
+   "lvgl",
+   "qt6",
+   "sdl3"
+  ],
+  "threshold-low": [
+   "efl1",
+   "fltk1",
+   "html",
+   "lvgl",
+   "qt6",
+   "sdl3"
+  ],
+  "trend-points": [
+   "efl1",
+   "fltk1",
+   "lvgl",
    "qt6",
    "sdl3"
   ],

@@ -33,6 +33,8 @@
 #include "widgets.h"
 #include "signals.h"
 #include "tag_attributes.h"
+#include "widgets_anneau.h"
+#include "widgets_forme.h"
 
 /* Defines */
 //#define DEBUG_CONTENT
@@ -87,7 +89,16 @@ GtkWidget *widget_hbox_create(
 	/* The spacing value here is the GtkBox "spacing" property
 	 * and therefore can be overridden with a spacing="0" tag
 	 * attribute*/
-	widget = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
+	/* render="ring" : les jauges de la boîte en un anneau (widgets_anneau.c). */
+	gboolean anneau = attr && (value = get_tag_attribute(attr, "render"))
+		&& g_ascii_strcasecmp(value, "ring") == 0;
+	/* render="shape" : les jauges de la boîte en une forme libre (widgets_forme.c). */
+	gboolean forme = attr && (value = get_tag_attribute(attr, "render"))
+		&& g_ascii_strcasecmp(value, "shape") == 0;
+
+	widget = anneau ? widgets_anneau_boite(GTK_ORIENTATION_HORIZONTAL, 5)
+	       : forme  ? widgets_forme_boite(GTK_ORIENTATION_HORIZONTAL, 5)
+	                : gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
 
 	if (attr &&
 		(value = get_tag_attribute(attr, "margin"))) {	/* Deprecated */
@@ -184,6 +195,11 @@ GtkWidget *widget_hbox_create(
 #ifdef DEBUG_TRANSITS
 	fprintf(stderr, "%s(): Exiting.\n", __func__);
 #endif
+
+	if (anneau)
+		widgets_anneau_installer(widget);
+	if (forme)
+		widgets_forme_installer(widget, get_tag_attribute(attr, "shape-echoes"));
 
 	return widget;
 }

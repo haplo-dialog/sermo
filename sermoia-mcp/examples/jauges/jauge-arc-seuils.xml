@@ -1,0 +1,14 @@
+<!-- Jauge en arc (cadran) avec seuils : render="gauge" sur <levelbar>.
+     threshold-low et threshold-high marquent deux zones ; au-delà d'un seuil,
+     l'arc change de teinte. Demande le paquet facultatif libsermo-rendus1 ;
+     sans lui, la barre ordinaire, et la même valeur rendue. -->
+<window title="Jauge en arc" width-request="320">
+  <vbox spacing="8">
+    <text><label>Température (°C), alerte sous 20 et au-dessus de 80 :</label></text>
+    <levelbar render="gauge" range-min="0" range-max="100" threshold-low="20" threshold-high="80">
+      <variable>TEMPERATURE</variable>
+      <default>62</default>
+    </levelbar>
+    <button ok></button>
+  </vbox>
+</window>

@@ -22,7 +22,9 @@ set -u
 BIN="${1:?usage: garde_render_jauge.sh /chemin/vers/binaire}"
 [[ -x "$BIN" ]] || { echo "binaire introuvable : $BIN" >&2; exit 2; }
 BIN=$(readlink -f -- "$BIN")
-for t in xvfb-run compare; do command -v "$t" >/dev/null || { echo "outil manquant : $t" >&2; exit 2; }; done
+for t in xvfb-run convert identify; do command -v "$t" >/dev/null || { echo "outil manquant : $t" >&2; exit 2; }; done
+ECART="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/outils/ecart-pixels.sh"
+[[ -x "$ECART" ]] || { echo "outil manquant : $ECART" >&2; exit 2; }
 
 ENV_PRE=()
 case "$(basename -- "$BIN")" in
@@ -43,8 +45,9 @@ for f in quart plein; do
     [ -s "$T/$f.png" ] || { echo "ECHEC : --render-png n'a pas écrit $f.png"; exit 1; }
 done
 SEUIL=40
-n=$(compare -metric AE -fuzz 10% "$T/quart.png" "$T/plein.png" null: 2>&1 | sed 's/[ (].*//')
-n=${n%%.*}
+# Compte par tests/outils/ecart-pixels.sh : « compare -metric AE » ne rend plus un
+# nombre de pixels avec ImageMagick 7.1.2 (voir l'en-tête de l'outil).
+n=$("$ECART" "$T/quart.png" "$T/plein.png")
 case "$n" in ''|*[!0-9]*) echo "ECHEC : comparaison impossible ($n)"; exit 1 ;; esac
 if [ "$n" -lt "$SEUIL" ]; then
     echo "ECHEC : entre la jauge à 25 et à 100 (sur 0..100), seuls $n pixels changent (seuil $SEUIL) — range-min/range-max ignorés"

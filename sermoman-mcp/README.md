@@ -71,9 +71,9 @@ Redémarrez votre client : l'assistant dispose alors des outils ci-dessous.
 | `sermo_architecture` | L'architecture modulaire : `libsermocore`, les neuf backends, le contrat cœur↔backend, les variantes de build, le packaging, les bancs. |
 | `sermo_heritage` | La vie de sermo : lignée gtkdialog → haplo-dialog → sermo, historique des versions, feuille de route, bilan de santé. |
 | `sermo_ecosystem` | Les outils autour de sermo (sermoman-mcp, le binaire et ses options de vérification) : quel outil pour quoi. |
-| `sermo_scripts` | Les 104 scripts prêts à l'emploi (60 scripts métier, 4 boîtes à outils) : besoin, commande enrobée, port conseillé, chemin. |
+| `sermo_scripts` | Les 109 scripts prêts à l'emploi (65 scripts métier, 4 boîtes à outils) : besoin, commande enrobée, port conseillé, chemin. |
 | `sermo_search` | Recherche plein texte dans toute la documentation embarquée. |
-| `sermo_example` | Un exemple complet de dialogue ; sans argument, la liste des exemples curés disponibles. |
+| `sermo_example` | Un exemple complet de dialogue ; sans argument, la liste des exemples curés disponibles. Un dossier à plusieurs scripts sert chacun par son nom (`showcase/06-rendus` : les rendus des jauges) ; `levelbar` montre la barre et ses quatre rendus. |
 | `sermo_how_to_report` | Comment signaler un bug ou proposer une amélioration. |
 
 ## Vérifier que la documentation servie est juste

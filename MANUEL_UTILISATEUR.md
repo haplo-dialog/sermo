@@ -2,7 +2,7 @@
 
 [English](MANUEL_UTILISATEUR.en.md)
 
-**Version :** 3.3.0
+**Version :** 3.4.0
 **Licence :** GPL-2.0-or-later | **Distributeur :** haplo-dialog (devel@haplo-dialog.fr)
 
 ---
@@ -79,12 +79,33 @@ joints à chaque publication, avec le fichier `SHA256SUMS` et sa signature
 `SHA256SUMS.asc`. On télécharge, on vérifie, on installe :
 
 ```bash
-gpg --import cle-haplo-dialog.asc            # https://haplo-dialog.fr/cle-haplo-dialog.asc
-gpg --verify SHA256SUMS.asc SHA256SUMS       # « Bonne signature de haplo-dialog <devel@haplo-dialog.fr> »
-sha256sum --ignore-missing -c SHA256SUMS
-sudo apt install ./sermo-backend-gtk3_3.3.0-1_amd64.deb     # GTK 3
-sudo apt install ./sermo-backend-fltk1_3.3.0-1_amd64.deb    # FLTK, sans tirer GTK ni Qt
-sudo apt install ./sermo-gtkdialog_3.3.0-1_all.deb ./sermo-doc_3.3.0-1_all.deb   # + la commande gtkdialog (demande sermo-doc)
+(
+set -eu
+V=3.4.0
+U=https://gitlab.com/api/v4/projects/85674825/packages/generic/sermo/$V
+E=66C7F4AD7A58A037967F833937999F997570F1ED
+P="sermo-backend-gtk3_$V-1_amd64.deb"
+D=$(mktemp -d); chmod 755 "$D"; cd "$D"
+for f in $P SHA256SUMS SHA256SUMS.asc; do curl -fLO "$U/$f"; done
+curl -fLO https://haplo-dialog.fr/cle-haplo-dialog.asc
+export GNUPGHOME="$D/cles"; mkdir -m 700 "$GNUPGHOME"
+gpg --quiet --import cle-haplo-dialog.asc
+gpg --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS 2>/dev/null \
+    | grep -q "^\[GNUPG:\] VALIDSIG .* $E\$" || { echo "signature refusée : rien n'est installé" >&2; exit 1; }
+for f in $P; do
+    grep -x "[0-9a-f]\{64\}  $f" SHA256SUMS | sha256sum -c - || { echo "$f : somme absente ou fausse : rien n'est installé" >&2; exit 1; }
+done
+sudo apt install $(printf ' ./%s' $P)
+)
+```
+
+Le bloc s'arrête à la première vérification manquée : `apt` n'est appelé que si
+la signature vient de la clé attendue (ligne `E=`) et si chaque paquet a sa somme
+dans la liste signée. La ligne `P=` dit quoi installer :
+
+```bash
+P="sermo-backend-fltk1_$V-1_amd64.deb"      # FLTK, sans tirer GTK ni Qt
+P="sermo-backend-gtk3_$V-1_amd64.deb sermo-gtkdialog_$V-1_all.deb sermo-doc_$V-1_all.deb"   # + la commande gtkdialog
 ```
 
 Le `-1` est la révision Debian de la publication (le chiffre après le
@@ -841,6 +862,41 @@ Variable : la valeur, écrite avec un **point** décimal — jamais une virgule,
 quelle que soit la locale de la machine. Un script qui compare `"0.5"` obtient
 la même chose partout.
 
+**Rendus facultatifs (depuis la 3.4.0).** L'attribut `render` change le
+**dessin** de la jauge, jamais sa valeur :
+
+| Sur `<levelbar>` | Dessin |
+|---|---|
+| `render="gauge"` | un arc. `threshold-low` et `threshold-high` posent deux seuils : zones marquées sur l'arc ; au-delà d'un seuil, autre teinte **et** triangle sous la valeur |
+| `render="trend"` | la courbe des dernières valeurs, un point par `refresh`. `trend-points` dit combien en garder (60 par défaut, de 2 à 2000). L'axe compte des `refresh`, pas des secondes |
+
+| Sur une `<hbox>` ou une `<vbox>` qui ne tient que des `<levelbar>` | Dessin |
+|---|---|
+| `render="ring"` | un anneau, une part par jauge, le total au centre, numéro et valeur en légende. Douze jauges au plus, dont l'étendue part de 0 |
+| `render="shape"` | une forme libre, un axe par jauge ramené à sa propre étendue (3 à 12 jauges, unités différentes permises). `shape-echoes` (0 à 5) garde les formes précédentes, estompées |
+
+```xml
+<levelbar render="gauge" range-min="0" range-max="100" threshold-low="20" threshold-high="80">
+  <variable>CHARGE</variable><input>echo 60</input>
+</levelbar>
+<hbox render="ring">
+  <levelbar range-min="0" range-max="100"><variable>A</variable><input>echo 30</input></levelbar>
+  <levelbar range-min="0" range-max="100"><variable>B</variable><input>echo 80</input></levelbar>
+</hbox>
+```
+
+Le dessin vient du **paquet facultatif `libsermo-rendus1`** : il suffit de
+l'installer, sur les huit ports qui dessinent. sermo ne le charge que si un
+dialogue emploie `render`, et fonctionne sans lui. Sans ce paquet, avec
+`SERMO_NO_METRON=1`, ou si le contenu ne s'y prête pas
+(autre chose que des jauges dans la boîte, étendue qui ne part pas de 0 pour
+l'anneau, moins de trois jauges pour la forme) : **les barres ordinaires, et
+les mêmes valeurs**. ncurses garde toujours ses barres. html dessine la jauge,
+l'anneau et la forme dans la page ; il laisse la courbe en barre et ignore
+`shape-echoes`, parce qu'une page ne reçoit aucun `refresh`. Les rendus ne
+sont pas portés sous Windows. Un dialogue complet :
+`examples/showcase/06-rendus.sh`.
+
 #### drawingarea — Zone de dessin
 
 ```xml
@@ -1028,7 +1084,7 @@ choses :
 - **Mêmes valeurs sur les 9 ports** : la balise figure dans le banc de
   comportement (`tests/comportement/run_all.sh`), qui ouvre chaque cas sur les
   neuf ports et compare les variables rendues à celles de gtk3sermo. Joué en
-  entier le 2026-11-16 : 95 cas, 9 ports, 0 écart. « — » : la balise n'est pas
+  entier le 2026-12-28 : 103 cas, 9 ports, 0 écart. « — » : la balise n'est pas
   dans ce banc (`<terminal>` a son banc à part, `tests/garde_terminal.sh`).
 - **Ce qui change selon le port** : les différences d'affichage ou de
   fonction écrites dans ce manuel (§4.2 et §5). « Rien de signalé » veut dire
@@ -1036,9 +1092,9 @@ choses :
 
 | Balise | Mêmes valeurs sur les 9 ports | Ce qui change selon le port |
 |---|---|---|
-| `<window>` | oui (95 cas) | `resizable` : gtk3, gtk4, qt6, fltk1 ; `decorated`, `icon-name` : gtk3, gtk4 |
-| `<vbox>` | oui (95 cas) | rien de signalé |
-| `<hbox>` | — | rien de signalé |
+| `<window>` | oui (103 cas) | `resizable` : gtk3, gtk4, qt6, fltk1 ; `decorated`, `icon-name` : gtk3, gtk4 |
+| `<vbox>` | oui (103 cas) | rien de signalé |
+| `<hbox>` | oui (2 cas) | rien de signalé |
 | `<frame>` | oui (2 cas) | rien de signalé |
 | `<notebook>` | oui (4 cas) | rien de signalé |
 | `<expander>` | oui (3 cas) | rien de signalé |
@@ -1052,12 +1108,12 @@ choses :
 | `<flowbox>` | oui (1 cas) | reflux et sélection : gtk3, gtk4 seulement ; ailleurs N colonnes fixes, variable vide |
 | `<overlay>` | oui (1 cas) | ncurses : rien ne se superpose, les couches s'affichent l'une sous l'autre |
 | `<revealer>` | oui (1 cas) | transition animée : gtk3, gtk4 seulement |
-| `<entry>` | oui (46 cas) | rien de signalé |
+| `<entry>` | oui (47 cas) | rien de signalé |
 | `<password>` | oui (1 cas) | rien de signalé |
 | `<searchentry>` | oui (2 cas) | rien de signalé |
 | `<edit>` | oui (8 cas) | rien de signalé |
-| `<spinbutton>` | oui (4 cas) | rien de signalé |
-| `<hscale>` `<vscale>` | oui (6 cas) | rien de signalé |
+| `<spinbutton>` | oui (6 cas) | rien de signalé |
+| `<hscale>` `<vscale>` | oui (8 cas) | rien de signalé |
 | `<checkbox>` | oui (11 cas) | rien de signalé |
 | `<radiobutton>` | oui (4 cas) | rien de signalé |
 | `<switch>` | oui (4 cas) | rien de signalé |
@@ -1082,14 +1138,14 @@ choses :
 | `<image>` | — | rien de signalé |
 | `<progressbar>` | oui (3 cas) | rien de signalé |
 | `<pulse>` | oui (1 cas) | rien de signalé |
-| `<levelbar>` | oui (3 cas) | rien de signalé |
+| `<levelbar>` | oui (8 cas) | rien de signalé |
 | `<spinner>` | — | rien de signalé |
 | `<statusbar>` | oui (3 cas) | rien de signalé |
 | `<infobar>` | oui (3 cas) | rien de signalé |
 | `<hseparator>` `<vseparator>` | — | rien de signalé |
 | `<drawingarea>` | oui (1 cas) | `embed` : gtk3, qt6 sous X11 ; `media` : gtk3 ; taille par attributs (gtk3, gtk4, qt6, fltk1, efl1) ou par `<width>`/`<height>` (sdl3, lvgl, ncurses, html) |
 | `<terminal>` | — | shell interactif : gtk3, gtk4 (et qt6 construit avec QTermWidget, pas le paquet Debian) ; ailleurs, la sortie de la commande en lecture seule |
-| `<timer>` | oui (93 cas) | rien de signalé |
+| `<timer>` | oui (101 cas) | rien de signalé |
 
 Attributs qui ne valent pas partout :
 

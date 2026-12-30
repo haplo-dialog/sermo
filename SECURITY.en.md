@@ -545,8 +545,8 @@ They rest on a reading of the code or on a manual trial:
 - **Timelines** — sermo has a single maintainer: acknowledgement within **14
   days**; a fix, or a public advisory with a workaround, no later than **90
   days** after the report, sooner if the vulnerability is already public.
-- **Supported versions**: only the latest published line receives fixes: 3.3.x
-  (3.3.0 of 2026-11-18). The 1.x line no longer does: move to 3.x
+- **Supported versions**: only the latest published line receives fixes: 3.4.x
+  (3.4.0 of 2026-12-30). The 1.x line no longer does: move to 3.x
   ([MIGRATION.en.md](MIGRATION.en.md)).
 - If you wish, your name goes into the [CHANGELOG.en.md](CHANGELOG.en.md) with the
   fix.

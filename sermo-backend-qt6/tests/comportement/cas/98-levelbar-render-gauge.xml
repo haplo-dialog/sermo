@@ -1,0 +1,7 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- DESC: render="gauge" sur une <levelbar> et ses seuils threshold-low / threshold-high ne changent que le dessin : la valeur rendue est celle de la jauge ordinaire, sur les neuf ports, que la bibliotheque de rendu soit la ou non (le dessin lui-meme est dans tests/garde_jauge_metron.sh) -->
+<window><vbox>
+<levelbar range-min="0" range-max="100" render="gauge" threshold-low="30" threshold-high="80"><variable>JA</variable><default>25</default></levelbar>
+<levelbar range-min="0" range-max="100"><variable>JB</variable><default>25</default></levelbar>
+<levelbar range-min="0" range-max="10" render="gauge"><variable>JC</variable><input>sh donnees/compteur.sh</input></levelbar>
+<timer visible="false"><variable>_T</variable><action>refresh:JC</action><action>exit:fin</action></timer></vbox></window>

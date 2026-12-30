@@ -25,6 +25,7 @@
 #include "widgets.h"
 #include "tag_attributes.h"
 #include "widget_hscale.h"
+#include "echelle.h"
 #include <cmath>
 #include <QtCore/QString>
 #include <QtCore/QByteArray>
@@ -56,28 +57,12 @@ GtkWidget *widget_hscale_create(AttributeSet *Attr, tag_attr *attr, gint Type)
      * après la création — le lire aussi ici exécuterait la commande deux
      * fois. */
 
-    /* ⚠️ QSlider ne connaît que des ENTIERS. Ce port posait donc
-     * setValue((int)vval) : <hscale digits="2"><default>2.5</default>
-     * devenait 2, et l'attribut digits= n'avait aucun effet — ni à l'écran,
-     * ni à l'export. On travaille maintenant sur un axe MIS À L'ÉCHELLE de
-     * 10^digits ; la valeur réelle se retrouve en divisant. */
+    /* QSlider ne connaît que des ENTIERS : l'axe et la valeur réelle sont
+     * tenus par echelle.h (digits=, et les étendues qu'un entier ne tient
+     * pas). */
     int digits = 0;
     if (attr) { const char *v = get_tag_attribute(attr, "digits"); if (v) digits = atoi(v); }
-    if (digits < 0)  digits = 0;
-    if (digits > 6)  digits = 6;        /* au-delà, l'axe entier déborderait */
-    double facteur = 1.0;
-    for (int i = 0; i < digits; ++i) facteur *= 10.0;
-
-    QSlider *sl = new QSlider(Qt::Horizontal);
-    sl->setMinimum((int)(vmin * facteur));
-    sl->setMaximum((int)(vmax * facteur));
-    sl->setSingleStep((int)((vstep > 0 ? vstep : 1) * facteur) > 0
-                      ? (int)((vstep > 0 ? vstep : 1) * facteur) : 1);
-        /* nearbyint, pas « +0.5 » : printf arrondit au PAIR le plus proche, donc
-     * « %.0f » de 2.5 rend 2 — c'est ce que fait l'étalon. Ajouter 0.5 rendait
-     * 3, et l'écart se voyait au banc. */
-    sl->setValue((int) nearbyint(vval * facteur));
-    sl->setProperty("sermoDigits", digits);
+    QSlider *sl = echelle_creer(Qt::Horizontal, vmin, vmax, vstep, vval, digits);
 
     if (attr) {
         const char *v;
@@ -92,13 +77,7 @@ gchar *widget_hscale_envvar_construct(GtkWidget *widget)
 {
     QSlider *sl = static_cast<QSlider *>(widget);
     if (!sl) return g_strdup("0");
-    /* Règle de l'étalon : « %.Nf » avec N = digits. QString::number ne suit
-     * pas la locale — le séparateur reste le point, partout. */
-    int digits = sl->property("sermoDigits").toInt();
-    double facteur = 1.0;
-    for (int i = 0; i < digits; ++i) facteur *= 10.0;
-    QByteArray t = QString::number(sl->value() / facteur, 'f', digits).toUtf8();
-    return g_strdup(t.constData());
+    return echelle_texte(sl);
 }
 
 gchar *widget_hscale_envvar_all_construct(variable *var)
@@ -110,8 +89,7 @@ gchar *widget_hscale_envvar_all_construct(variable *var)
 void widget_hscale_clear(variable *var)
 {
     if (!var || !var->Widget) return;
-    QSlider *sl = static_cast<QSlider *>(var->Widget);
-    sl->setValue(sl->minimum());
+    echelle_vider(static_cast<QSlider *>(var->Widget));
 }
 
 void widget_hscale_refresh(variable *var)
@@ -121,11 +99,7 @@ void widget_hscale_refresh(variable *var)
      * l'étalon gtk3sermo. Jusqu'au 2026-10-13 le widget n'était que redessiné :
      * un <timer> qui rafraîchissait ce widget ne le changeait pas. */
     QSlider *sl = static_cast<QSlider *>(var->Widget);
-    int digits = sl->property("sermoDigits").toInt();
-    double facteur = 1.0;
-    for (int i = 0; i < digits; ++i) facteur *= 10.0;
-    double v = widget_command_value(var->Attributes, sl->value() / facteur);
-    sl->setValue((int) nearbyint(v * facteur));   /* nearbyint : voir la création */
+    echelle_poser(sl, widget_command_value(var->Attributes, echelle_valeur(sl)));
 }
 
 void widget_hscale_fileselect(variable *var, const char *n, const char *v) {}

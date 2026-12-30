@@ -61,6 +61,10 @@
 - [x] **3.3.0** (2026-11-18): full audit; the seven non-GTK ports catch up
       with the gtk3 reference (actions, drop-down lists, windows); the sound
       and video player no longer dies under Wayland without X11.
+- [x] **3.4.0** (2026-12-30): a level bar drawn as an arc with thresholds or as
+      a curve, level bars as a ring or a free shape, through an optional
+      package; a large number is no longer cut at 31 characters; five
+      monitoring job scripts.
 - [ ] **To come**, carried over from 3.2.0: video in the dialog's window on
       the seven other ports, and under Wayland elsewhere than on gtk3; the
       sound and video player tried in a real Wayland session.

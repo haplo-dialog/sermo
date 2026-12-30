@@ -7,6 +7,164 @@ Versioning: see [VERSIONING.en.md](VERSIONING.en.md).
 internal; they are described below to keep track of what changed since 1.x. To
 move from 1.x to 2.x: [MIGRATION.en.md](MIGRATION.en.md).
 
+## [3.4.0] — 2026-12-30
+
+### Added
+
+- **Optional gauge renderings, through a separate rendering library.** Four
+  presentation attributes, no new tag:
+  - `<levelbar render="gauge">`: an arc gauge, with `threshold-low` and
+    `threshold-high` (marked zones; past a threshold, another hue **and** a
+    triangle under the value);
+  - `<levelbar render="trend">`: the curve of the last values, one point per
+    `refresh` (`trend-points`, 60 by default); the axis counts refreshes, not
+    seconds;
+  - `<hbox render="ring">` or `<vbox render="ring">` around level bars: one
+    ring, one share per bar, total in the centre, number and value in the
+    legend;
+  - `<hbox render="shape">` or `<vbox render="shape">` around 3 to 12 level
+    bars: a free shape, one axis per bar scaled to its own range, a dot at the
+    exact value on each axis; `shape-echoes` (0 to 5) keeps the previous
+    shapes, faded.
+
+  The drawing comes from `libmetron-rendu`, a small library (Cairo and GLib
+  only) written for Metron, by the same author, and placed in sermo under
+  GPL-2.0-or-later (`libsermocore/rendus/metron/`). It is shipped by the
+  optional `libsermo-rendus1` package, in sermo's private directory; no port
+  is linked to it, it is loaded only when a dialog requests it. Without that
+  package, with `SERMO_NO_METRON=1`, or when the content does not fit: the
+  ordinary bar, pixel for pixel. **The returned value never depends on the drawing.** gtk3
+  and gtk4 draw by themselves; qt6, fltk1, efl1, sdl3, lvgl and html go through
+  a separate module, `libsermo-rendus.so.1` (package `libsermo-rendus1`), also
+  loaded on demand: none of these binaries is linked to Cairo or Pango. html
+  only draws the gauge, the ring and the shape (a page gets no `refresh`).
+  ncurses keeps its bars.
+- **Job scripts: a thirteenth job, monitoring**
+  (`examples/metiers/13-supervision/`). Five scripts that do real work and
+  draw their measurements: state of a machine as three dials with a
+  threshold, network latency as a curve, what fills a folder as a ring,
+  profile of a server as a six-axis figure, temperature of a tank read from a
+  Modbus PLC as a dial and a curve. Like the sixty others, they are played on
+  the nine ports by `examples/metiers/verifie.sh`: the renderings thus enter
+  the acceptance test of the ports. Sixty-five scripts.
+- **Modbus, OPC UA and drone examples**: `MODBUS_RENDU`, `OPCUA_RENDU`,
+  `MAVLINK_RENDU` (`gauge` or `trend`) draw their level bars as a dial or a
+  curve.
+- **AI assistants, up to date with the renderings.** `sermoia-mcp`: a `jauges`
+  topic in the catalog (arc with thresholds, curve, ring, shape) and a
+  `levelbar` topic, found with everyday words; `sermo_check` warns about a
+  `render` value that is unknown or set on a tag that does not read it (sermo
+  parses it without error and draws without the rendering). `sermoman-mcp`:
+  `sermo_example` serves each script of a folder by its name
+  (`showcase/06-rendus`) and a `levelbar` example.
+- **Guards**: `tests/garde_{jauge,anneau,courbe,forme}_metron.sh`,
+  `tests/garde_rendus_html.sh`, `tests/garde_nombres_gtk.sh`,
+  `tests/garde_icone_fenetre.sh`, `tests/garde_metron_bibliotheque.sh`,
+  `tests/garde_jauge_etendue.sh`, `tests/garde_calendrier_jour.sh`; behaviour
+  cases 96 to 103.
+
+### Fixed
+
+- **The install block to copy could install without having checked** (README,
+  user manual, website). Its commands ran one after the other unconditionally:
+  `sudo apt install` went ahead even after a failed download, a refused
+  signature or a wrong checksum. The block now works in a fresh directory,
+  requires the signature of the key whose fingerprint is on its `E=` line,
+  checks that every package has its checksum in the signed list, and stops at
+  the first failed check. A `P=` line says what to install: one port alone, or
+  the `gtkdialog` command with the GTK 3 port and `sermo-doc` it requires (the
+  advice "replace `gtk3` with `qt6`" left `sermo-gtkdialog` in the command).
+  `tests/garde_bloc_installer.sh` runs every published block, with a fake
+  `curl`, a fake `sudo` and real test keys: `apt` once when everything is
+  right, never in six failure cases. Found by a review before release.
+
+- **`<calendar day= month= year=>` depended on the day it was launched** (the
+  nine ports; the defect was in 3.3.0). Without `<default>`, the calendar
+  starts from today's date, and the three attributes were applied one by one:
+  on a 29th, 30th or 31st, `day="3" month="1" year="2025"` returned 3 December
+  2025, "February" being refused before the day was read. The attributes given
+  are now tried together first. Behaviour case 91 measured it, but only on
+  the date of the run: green until the 28th, red afterwards. Guard
+  `tests/garde_calendrier_jour.sh`, which plays it on seven dates.
+
+- **Arc gauge, range below zero** (gtk3, gtk4): from -20 to 20 the arc stayed
+  at zero, because GtkLevelBar refuses a negative bound and the drawing read
+  the bounds from the widget. The returned value was right. The drawing now
+  reads the bounds from the XML; guard `tests/garde_jauge_etendue.sh`.
+- **Value of a level bar outside its range** (efl1): from 0 to 10, a value of
+  55 came out as "10", where the eight other ports return "55". efl1 now
+  returns the value it received; behaviour case 103.
+- **Rendering library: its own only.** sermo looks for it in two places, by
+  full path: its private directory, then the directory of its program. It is
+  no longer requested by name alone from the system loader: neither
+  `LD_LIBRARY_PATH` nor a library of the same name installed by another
+  program can replace it.
+- **`<levelbar>` with no attribute** (gtk4): a variable was read without
+  having been set. No effect in the built binaries, but undefined.
+- **Oversized range** (from -1e308 to 1e308): the span overflows; the arc
+  gauge, the curve and the shape now refuse to draw instead of computing a
+  meaningless position.
+
+- **Truncated numbers**: the value of a scale or a spin button went through a
+  32-byte buffer; a large number with many decimals came out cut at 31
+  characters. Buffer raised to 512 on the nine ports. This is the size
+  chosen upstream by László Pere, the author of gtkdialog, in his gtkdialog3
+  repository (commit `9506cad`, published in October 2026: 32 bytes raised to
+  512, `snprintf`): sermo had taken its other fixes, not this one.
+- **`save` and the locale** (gtk3, gtk4): `save` on a scale, a spin button or a
+  `<levelbar>` wrote "2,50" under a French locale, read back as "2.00". It now
+  writes with a dot, like the variable output.
+- **Window logo**: sdl3, fltk1 and efl1 looked their icon up in the icon theme,
+  under the port's name and then its former name; an old icon left on the
+  machine won over the logo, and lvgl set none. The four now carry the logo in
+  their binary, as qt6 does.
+- **Image guard measure**: `compare -metric AE` no longer returns a pixel count
+  with ImageMagick 7.1.2; the guards count through
+  `tests/outils/ecart-pixels.sh`.
+- **Manuals**: a "+" at the start of a line became a list bullet in
+  `MANUEL_DEVELOPPEUR.md` and `PACKAGING.md`.
+- **Scales outside 0 to 100 on efl1**: `<hscale>` and `<vscale>` only read the
+  old names `min`, `max`, `step` there; `range-min`, `range-max` and
+  `range-step` were ignored. Any scale outside 0..100 returned a wrong value:
+  250 within 200..300 became 100. No bench case left that range.
+- **Large ranges of a scale**: on qt6, whose slider is an integer, the value
+  was wrong as soon as the range exceeded what an integer holds (−2147483648
+  for 250 billion); the real value is now kept aside. On sdl3, a range beyond
+  3.4e38 (`range-max="1e70"`) stopped the program on an assertion; its scales
+  now work in double. On lvgl, the returned value was right, but the slider's
+  integer axis overflowed (undefined behaviour, seen by UBSan); it is now
+  scaled down. Behaviour case 102, played on the nine ports.
+- **qt6: segmentation fault on exit after `closewindow:` on the only
+  window.** The values were written, then the program crashed while shutting
+  down, off-screen as well as on an X server; present since 3.3.0.
+- **The behaviour bench accepted a program that crashes.** It only looked at
+  the exit code for a timeout: right values followed by an assertion or a
+  memory error passed as green. Any non-zero exit code now fails the case
+  ("PLANTÉ"). This hardening is what found the qt6 defect above. Guard:
+  `tests/garde_lanceur_comportement.sh`.
+- **Garbled ncurses screen**: standard error is the terminal the screen is
+  drawn on; sermo's messages ("contient de la syntaxe shell", on every
+  `refresh`) and the errors of the commands it runs were written over it.
+  While the screen is open, standard error is held back; on close, all that
+  was held is written, on the normal screen (only the end beyond 64 KiB, and
+  it says so). With `2>file`, nothing is held. An abrupt stop also gives back
+  what was held. Windows: unchanged. Guard:
+  `tests/garde_ncurses_erreurs.sh`.
+- **html warnings**: `htmlsermo` signed its messages "[sdl3dialog]", a name
+  copied from another port; it now signs "[htmlsermo]".
+
+### Packages
+
+- Build dependencies: `libcairo2-dev` and `libpango1.0-dev` (for the module
+  only).
+- New package: `libsermo-rendus1`. It ships the rendering library
+  (`libmetron-rendu.so.0`, in `<libdir>/sermo/`) and the module of the ports
+  without Cairo. The eight ports that draw suggest it. No hard dependency.
+- `debian/copyright` no longer copies the text of the OFL 1.1 licence (fonts
+  shipped with LVGL): it refers to `/usr/share/common-licenses/OFL-1.1`, as
+  it does for the GPL. lintian 2.145.0 makes the copy an error; the upstream
+  licence files stay whole in the sources.
+
 ## [3.3.0] — 2026-11-18
 
 ### Fixed

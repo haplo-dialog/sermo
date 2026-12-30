@@ -44,9 +44,13 @@ GtkWidget *widget_hscale_create(AttributeSet *Attr, tag_attr *attr, gint Type)
     double vmin=0, vmax=100, vstep=1, vval=0;
     if (attr) {
         const char *v;
-        if ((v = get_tag_attribute(attr, "min")))  vmin  = g_ascii_strtod(v, NULL);
-        if ((v = get_tag_attribute(attr, "max")))  vmax  = g_ascii_strtod(v, NULL);
-        if ((v = get_tag_attribute(attr, "step"))) vstep = g_ascii_strtod(v, NULL);
+        /* range-min, range-max, range-step : les noms de l'étalon. Ce port ne
+         * lisait que les anciens (min, max, step) : toute échelle qui sortait
+         * de 0..100 rendait une valeur fausse, 250 dans 200..300 devenait 100
+         * (mesuré le 2026-12-28). */
+        if ((v = get_tag_attribute(attr, "range-min"))  || (v = get_tag_attribute(attr, "min")))  vmin  = g_ascii_strtod(v, NULL);
+        if ((v = get_tag_attribute(attr, "range-max"))  || (v = get_tag_attribute(attr, "max")))  vmax  = g_ascii_strtod(v, NULL);
+        if ((v = get_tag_attribute(attr, "range-step")) || (v = get_tag_attribute(attr, "step"))) vstep = g_ascii_strtod(v, NULL);
     }
     if (Attr) {
         GList *el = NULL;
@@ -70,7 +74,7 @@ gchar *widget_hscale_envvar_construct(GtkWidget *w)
      * rendait l'entier tronqué. g_ascii_formatd : la locale ne décide pas du
      * séparateur décimal. */
     int d = (int)(intptr_t) evas_object_data_get((Evas_Object *)w, "sermo_digits");
-    char buf[64], format[8];
+    char buf[512], format[8];
     if (d < 0 || d > 15) d = 0;
     snprintf(format, sizeof(format), "%%.%df", d);
     return g_strdup(g_ascii_formatd(buf, sizeof buf, format,

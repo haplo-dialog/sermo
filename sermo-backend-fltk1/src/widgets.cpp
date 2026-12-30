@@ -592,6 +592,7 @@ void SermoFlex::natural(Fl_Widget *c, int nat)
 
 int SermoFlex::natural_h() const
 {
+    if (nat_h_impose_ > 0) return nat_h_impose_;
     int ml = 0, mt = 0, mr = 0, mb = 0;
     margin(&ml, &mt, &mr, &mb);
     int tot = 0, nv = 0, mx = 0;

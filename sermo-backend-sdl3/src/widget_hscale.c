@@ -57,7 +57,7 @@ gchar *widget_hscale_envvar_construct(GtkWidget *w)
     /* Règle de l'étalon : « %.Nf » avec N = digits (0 par défaut, donc un
      * entier). Et g_ascii_formatd, pas snprintf : sous fr_FR « %.2f » de 2.5
      * écrit « 2,50 » et la valeur exportée dépendrait de la machine. */
-    char buf[64], format[8];
+    char buf[512], format[8];
     int d = n->state.scale.digits;
     if (d < 0 || d > 15) snprintf(format, sizeof(format), "%%f");
     else                 snprintf(format, sizeof(format), "%%.%df", d);

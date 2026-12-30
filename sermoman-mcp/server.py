@@ -122,26 +122,72 @@ def _example_entry_script(dir_path, name):
     return os.path.join(dir_path, files[0]) if files else None
 
 
+def _example_scripts(dir_path):
+    """Les scripts d'un exemple à plusieurs scripts (showcase : six), sans
+    extension. Un seul script, ou aucun : liste vide, le dossier a un point
+    d'entrée unique."""
+    try:
+        s = sorted(os.path.splitext(f)[0] for f in os.listdir(dir_path)
+                   if f.endswith(".sh") and os.path.isfile(os.path.join(dir_path, f)))
+    except OSError:
+        return []
+    return s if len(s) > 1 else []
+
+
+def _example_listing(index):
+    """Les noms servis. Un dossier à plusieurs scripts montre aussi chacun
+    d'eux (« showcase/06-rendus ») : jusqu'à la 3.4.0, « showcase » ne rendait
+    que le premier, et les cinq autres étaient dans les données sans qu'on
+    puisse les demander."""
+    noms = []
+    for nom in sorted(index):
+        noms.append(nom)
+        if os.path.isdir(index[nom]):
+            noms.extend("%s/%s" % (nom, s) for s in _example_scripts(index[nom]))
+    return ", ".join(noms) or "(aucun)"
+
+
+def _example_in_dir(index, name):
+    """« dossier/script » → chemin du script, ou None. Le script doit être un
+    fichier du dossier : ni « .. », ni sous-dossier."""
+    dossier, _, script = name.strip().partition("/")
+    path = index.get(dossier)
+    script = os.path.splitext(script)[0]
+    if not path or not os.path.isdir(path) or not script or "/" in script \
+            or script.startswith("."):
+        return None
+    for f in sorted(os.listdir(path)):
+        p = os.path.join(path, f)
+        if os.path.isfile(p) and os.path.splitext(f)[0] == script:
+            return p
+    return None
+
+
 def _get_example(name):
     index = _example_index()
     if not name:
-        listing = ", ".join(sorted(index)) or "(aucun)"
+        listing = _example_listing(index)
         header = ("Exemple canonique (formulaire de saisie). Autres exemples "
                   "disponibles via `sermo_example` avec un nom :\n  %s\n\n"
                   "----------\n\n" % listing)
         return header + (EXAMPLE or "(exemple indisponible)")
     key = os.path.splitext(name.strip())[0]
     path = index.get(key) or index.get(name.strip())
+    if not path and "/" in name:
+        path = _example_in_dir(index, name)
     if not path:
         return ("Exemple « %s » introuvable. Disponibles : %s"
-                % (name, ", ".join(sorted(index)) or "(aucun)"))
+                % (name, _example_listing(index)))
     if os.path.isdir(path):
         entry = _example_entry_script(path, key)
         others = sorted(f for f in os.listdir(path)
                         if entry and os.path.join(path, f) != entry)
+        scripts = _example_scripts(path)
         note = ("Exemple multi-fichiers « %s ». Point d'entrée ci-dessous ; "
-                "fichiers annexes : %s\n\n----------\n\n"
-                % (key, ", ".join(others) or "aucun"))
+                "fichiers annexes : %s\n%s\n----------\n\n"
+                % (key, ", ".join(others) or "aucun",
+                   ("Chaque script se demande par son nom : %s\n"
+                    % ", ".join("%s/%s" % (key, s) for s in scripts)) if scripts else ""))
         try:
             with open(entry, encoding="utf-8", errors="replace") as fh:
                 return note + fh.read()
@@ -206,8 +252,8 @@ TOOLS = [
     },
     {
         "name": "sermo_scripts",
-        "description": "Les 104 scripts prêts à l'emploi : 60 scripts métier "
-                       "(12 métiers) et 4 boîtes à outils (système, serveur, "
+        "description": "Les 109 scripts prêts à l'emploi : 65 scripts métier "
+                       "(13 métiers) et 4 boîtes à outils (système, serveur, "
                        "administrateur, utilisateur). Pour chacun : le besoin, "
                        "la commande enrobée, le port conseillé, le chemin.",
         "inputSchema": {"type": "object", "properties": {}},

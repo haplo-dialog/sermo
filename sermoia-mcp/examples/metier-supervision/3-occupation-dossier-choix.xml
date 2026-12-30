@@ -1,0 +1,15 @@
+<!-- Script : examples/metiers/13-supervision/3-occupation-dossier.sh (dialogue choix) -->
+<window title="Dossier à examiner" default-width="520">
+  <vbox>
+    <frame label="Dossier">
+      <vbox>
+        <text><label>Chemin complet :</label></text>
+        <entry><variable>DOSSIER</variable><default>/home/demo</default></entry>
+      </vbox>
+    </frame>
+    <hbox>
+      <button><label>Annuler</label><action>exit:annuler</action></button>
+      <button><label>Examiner</label><action>exit:examiner</action></button>
+    </hbox>
+  </vbox>
+</window>

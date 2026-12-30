@@ -5,6 +5,44 @@ This file summarises changes from the user's point of view.
 For the full technical history, see CHANGELOG.en.md.
 
 ──────────────────────────────────────────────────
+Version 3.4.0 (2026-12-30)
+──────────────────────────────────────────────────
+
+Level bars that say more, if you want them to. A <levelbar> can be drawn as
+an arc (render="gauge", with thresholds) or as the curve of its last values
+(render="trend"); a box of level bars, as a ring (render="ring") or as a free
+shape (render="shape"). To see them, install the optional libsermo-rendus1
+package: without it, the ordinary bar. The value returned by the dialog never
+changes. ncurses keeps its bars; html does not draw the curve.
+
+Five more job scripts, for monitoring (examples/metiers/13-supervision,
+sermo-doc package): state of a machine, network latency, what fills a folder,
+profile of a server, temperature of a tank read from a PLC. They draw their
+measurements with these renderings and are played on the nine ports like the
+sixty others.
+
+Numbers: a scale or a spin button no longer cuts a large number at 31
+characters, and "save" writes with a dot whatever the locale (gtk3, gtk4). The
+first fix takes up the one from gtkdialog3, the repository of László Pere, the
+author of gtkdialog: the buffer goes from 32 to 512 bytes.
+
+Calendar: with the day, month and year attributes, the date shown no longer
+depends on the day the dialog is launched (on a 29th, 30th or 31st, the month
+asked for could be ignored; the defect was in 3.3.0).
+
+The logo in the title bar of sdl3, fltk1, efl1 and lvgl, even when the port is
+not installed.
+
+Scales: on efl1, a scale outside 0 to 100 returned a wrong value (range-min
+and range-max were ignored there); on qt6, so did a very large range; on sdl3,
+a huge range stopped the program. Fixed: the nine ports return the same value.
+qt6 no longer crashes on exit after "closewindow:" on the only window.
+
+ncurses: error messages no longer garble the screen. They are held back during
+the dialog and shown when it closes; with "2>file", they go to the file as
+before.
+
+──────────────────────────────────────────────────
 Version 3.3.0 (2026-11-18)
 ──────────────────────────────────────────────────
 

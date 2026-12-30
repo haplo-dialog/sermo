@@ -2,7 +2,7 @@
 
 [Français](MANUEL_UTILISATEUR.md)
 
-**Version:** 3.3.0
+**Version:** 3.4.0
 **Licence:** GPL-2.0-or-later | **Distributor:** haplo-dialog (devel@haplo-dialog.fr)
 
 ---
@@ -79,12 +79,33 @@ attached to each release, with the `SHA256SUMS` file and its signature
 `SHA256SUMS.asc`. Download, check, install:
 
 ```bash
-gpg --import cle-haplo-dialog.asc            # https://haplo-dialog.fr/cle-haplo-dialog.asc
-gpg --verify SHA256SUMS.asc SHA256SUMS       # "Good signature from haplo-dialog <devel@haplo-dialog.fr>"
-sha256sum --ignore-missing -c SHA256SUMS
-sudo apt install ./sermo-backend-gtk3_3.3.0-1_amd64.deb     # GTK 3
-sudo apt install ./sermo-backend-fltk1_3.3.0-1_amd64.deb    # FLTK, without pulling in GTK or Qt
-sudo apt install ./sermo-gtkdialog_3.3.0-1_all.deb ./sermo-doc_3.3.0-1_all.deb   # + the gtkdialog command (needs sermo-doc)
+(
+set -eu
+V=3.4.0
+U=https://gitlab.com/api/v4/projects/85674825/packages/generic/sermo/$V
+E=66C7F4AD7A58A037967F833937999F997570F1ED
+P="sermo-backend-gtk3_$V-1_amd64.deb"
+D=$(mktemp -d); chmod 755 "$D"; cd "$D"
+for f in $P SHA256SUMS SHA256SUMS.asc; do curl -fLO "$U/$f"; done
+curl -fLO https://haplo-dialog.fr/cle-haplo-dialog.asc
+export GNUPGHOME="$D/cles"; mkdir -m 700 "$GNUPGHOME"
+gpg --quiet --import cle-haplo-dialog.asc
+gpg --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS 2>/dev/null \
+    | grep -q "^\[GNUPG:\] VALIDSIG .* $E\$" || { echo "signature refused: nothing is installed" >&2; exit 1; }
+for f in $P; do
+    grep -x "[0-9a-f]\{64\}  $f" SHA256SUMS | sha256sum -c - || { echo "$f : checksum missing or wrong: nothing is installed" >&2; exit 1; }
+done
+sudo apt install $(printf ' ./%s' $P)
+)
+```
+
+The block stops at the first failed check: `apt` is called only if the signature
+comes from the expected key (`E=` line) and every package has its checksum in the
+signed list. The `P=` line says what to install:
+
+```bash
+P="sermo-backend-fltk1_$V-1_amd64.deb"      # FLTK, without pulling in GTK or Qt
+P="sermo-backend-gtk3_$V-1_amd64.deb sermo-gtkdialog_$V-1_all.deb sermo-doc_$V-1_all.deb"   # + the gtkdialog command
 ```
 
 The `-1` is the Debian revision of the release (the number after the dash):
@@ -836,6 +857,40 @@ Variable: the value, written with a decimal **dot** — never a comma, whatever 
 machine's locale. A script comparing against `"0.5"` gets the same thing
 everywhere.
 
+**Optional renderings (since 3.4.0).** The `render` attribute changes how the
+gauge is **drawn**, never its value:
+
+| On `<levelbar>` | Drawing |
+|---|---|
+| `render="gauge"` | an arc. `threshold-low` and `threshold-high` set two thresholds: zones marked on the arc; beyond a threshold, another tint **and** a triangle under the value |
+| `render="trend"` | the curve of the latest values, one point per `refresh`. `trend-points` says how many to keep (60 by default, 2 to 2000). The axis counts `refresh` calls, not seconds |
+
+| On an `<hbox>` or a `<vbox>` that holds only `<levelbar>` | Drawing |
+|---|---|
+| `render="ring"` | a ring, one share per gauge, the total in the centre, number and value in the legend. Twelve gauges at most, whose range starts at 0 |
+| `render="shape"` | a free shape, one axis per gauge scaled to its own range (3 to 12 gauges, different units allowed). `shape-echoes` (0 to 5) keeps the previous shapes, faded |
+
+```xml
+<levelbar render="gauge" range-min="0" range-max="100" threshold-low="20" threshold-high="80">
+  <variable>LOAD</variable><input>echo 60</input>
+</levelbar>
+<hbox render="ring">
+  <levelbar range-min="0" range-max="100"><variable>A</variable><input>echo 30</input></levelbar>
+  <levelbar range-min="0" range-max="100"><variable>B</variable><input>echo 80</input></levelbar>
+</hbox>
+```
+
+The drawing comes from the **optional `libsermo-rendus1` package**: installing
+it is enough, on the eight ports that draw. sermo loads it only when a dialog
+uses `render`, and works without it. Without that package, with
+`SERMO_NO_METRON=1`, or when the content does not fit (anything other than
+gauges in the box, a range that does not start at 0 for the ring, fewer than
+three gauges for the shape): **ordinary bars, and the same values**. ncurses
+always keeps its bars. html draws the gauge, the ring and the shape into the
+page; it leaves the curve as a bar and ignores `shape-echoes`, because a page
+receives no `refresh`. The renderings are not ported to Windows. A complete
+dialog: `examples/showcase/06-rendus.sh`.
+
 #### drawingarea — Drawing area
 
 ```xml
@@ -1021,7 +1076,7 @@ The same XML opens on all nine ports. For each tag, this table says two things:
 - **Same values on all 9 ports**: the tag is in the behaviour bench
   (`tests/comportement/run_all.sh`), which opens each case on the nine ports and
   compares the variables returned with those of gtk3sermo. Run in full on
-  2026-11-16: 95 cases, 9 ports, 0 differences. "—": the tag is not in that
+  2026-12-28: 103 cases, 9 ports, 0 differences. "—": the tag is not in that
   bench (`<terminal>` has its own bench, `tests/garde_terminal.sh`).
 - **What changes by port**: the display or feature differences written in this
   manual (§4.2 and §5). "Nothing reported" means the manual describes none, not
@@ -1029,28 +1084,28 @@ The same XML opens on all nine ports. For each tag, this table says two things:
 
 | Tag | Same values on all 9 ports | What changes by port |
 |---|---|---|
-| `<window>` | yes (95 cases) | `resizable`: gtk3, gtk4, qt6, fltk1; `decorated`, `icon-name`: gtk3, gtk4 |
-| `<vbox>` | yes (95 cases) | nothing reported |
-| `<hbox>` | — | nothing reported |
+| `<window>` | yes (103 cases) | `resizable`: gtk3, gtk4, qt6, fltk1; `decorated`, `icon-name`: gtk3, gtk4 |
+| `<vbox>` | yes (103 cases) | nothing reported |
+| `<hbox>` | yes (2 cases) | nothing reported |
 | `<frame>` | yes (2 cases) | nothing reported |
 | `<notebook>` | yes (4 cases) | nothing reported |
 | `<expander>` | yes (3 cases) | nothing reported |
 | `<grid>` | yes (2 cases) | nothing reported |
 | `<table>` | yes (7 cases) | nothing reported |
 | `<aspectframe>` | — | nothing reported |
-| `<eventbox>` | yes (1 cases) | nothing reported |
-| `<paned>` | yes (1 cases) | native handle (GtkPaned, QSplitter, Fl_Tile, elm_panes); sdl3: draggable handle; ncurses: with the arrow keys |
-| `<stack>` | yes (1 cases) | nothing reported |
-| `<wizard>` | yes (1 cases) | nothing reported |
-| `<flowbox>` | yes (1 cases) | reflow and selection: gtk3, gtk4 only; elsewhere N fixed columns, empty variable |
-| `<overlay>` | yes (1 cases) | ncurses: nothing overlaps, layers are shown one below the other |
-| `<revealer>` | yes (1 cases) | animated transition: gtk3, gtk4 only |
-| `<entry>` | yes (46 cases) | nothing reported |
-| `<password>` | yes (1 cases) | nothing reported |
+| `<eventbox>` | yes (1 case) | nothing reported |
+| `<paned>` | yes (1 case) | native handle (GtkPaned, QSplitter, Fl_Tile, elm_panes); sdl3: draggable handle; ncurses: with the arrow keys |
+| `<stack>` | yes (1 case) | nothing reported |
+| `<wizard>` | yes (1 case) | nothing reported |
+| `<flowbox>` | yes (1 case) | reflow and selection: gtk3, gtk4 only; elsewhere N fixed columns, empty variable |
+| `<overlay>` | yes (1 case) | ncurses: nothing overlaps, layers are shown one below the other |
+| `<revealer>` | yes (1 case) | animated transition: gtk3, gtk4 only |
+| `<entry>` | yes (47 cases) | nothing reported |
+| `<password>` | yes (1 case) | nothing reported |
 | `<searchentry>` | yes (2 cases) | nothing reported |
 | `<edit>` | yes (8 cases) | nothing reported |
-| `<spinbutton>` | yes (4 cases) | nothing reported |
-| `<hscale>` `<vscale>` | yes (6 cases) | nothing reported |
+| `<spinbutton>` | yes (6 cases) | nothing reported |
+| `<hscale>` `<vscale>` | yes (8 cases) | nothing reported |
 | `<checkbox>` | yes (11 cases) | nothing reported |
 | `<radiobutton>` | yes (4 cases) | nothing reported |
 | `<switch>` | yes (4 cases) | nothing reported |
@@ -1067,22 +1122,22 @@ The same XML opens on all nine ports. For each tag, this table says two things:
 | `<chooser>` | yes (2 cases) | picker embedded in the window: gtk3, gtk4; elsewhere the `<filechooser>` button; `append:` (folder shortcut): gtk3, gtk4 |
 | `<button>` | yes (4 cases) | nothing reported |
 | `<linkbutton>` | yes (3 cases) | nothing reported |
-| `<menubutton>` | yes (1 cases) | nothing reported |
+| `<menubutton>` | yes (1 case) | nothing reported |
 | `<menubar>` `<menuitem>` | yes (3 cases) | nothing reported |
-| `<toolbar>` | yes (1 cases) | nothing reported |
+| `<toolbar>` | yes (1 case) | nothing reported |
 | `<text>` | yes (11 cases) | nothing reported |
 | `<pixmap>` | — | nothing reported |
 | `<image>` | — | nothing reported |
 | `<progressbar>` | yes (3 cases) | nothing reported |
-| `<pulse>` | yes (1 cases) | nothing reported |
-| `<levelbar>` | yes (3 cases) | nothing reported |
+| `<pulse>` | yes (1 case) | nothing reported |
+| `<levelbar>` | yes (8 cases) | nothing reported |
 | `<spinner>` | — | nothing reported |
 | `<statusbar>` | yes (3 cases) | nothing reported |
 | `<infobar>` | yes (3 cases) | nothing reported |
 | `<hseparator>` `<vseparator>` | — | nothing reported |
-| `<drawingarea>` | yes (1 cases) | `embed`: gtk3, qt6 under X11; `media`: gtk3; size from attributes (gtk3, gtk4, qt6, fltk1, efl1) or from `<width>`/`<height>` (sdl3, lvgl, ncurses, html) |
+| `<drawingarea>` | yes (1 case) | `embed`: gtk3, qt6 under X11; `media`: gtk3; size from attributes (gtk3, gtk4, qt6, fltk1, efl1) or from `<width>`/`<height>` (sdl3, lvgl, ncurses, html) |
 | `<terminal>` | — | interactive shell: gtk3, gtk4 (and qt6 built with QTermWidget, not the Debian package); elsewhere, the command output, read-only |
-| `<timer>` | yes (93 cases) | nothing reported |
+| `<timer>` | yes (101 cases) | nothing reported |
 
 Attributes that do not apply everywhere:
 

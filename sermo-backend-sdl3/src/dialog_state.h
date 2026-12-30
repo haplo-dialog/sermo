@@ -138,6 +138,7 @@ typedef struct WidgetNode {
     gboolean     scroller;     /* fenêtre défilante du cœur (passe-plat) */
     int          icon_pos;     /* bouton : image-position 0 gauche 1 droite 2 haut 3 bas */
     float        nat_w, nat_h; /* taille NATURELLE mesurée (rendu précédent) */
+    void        *metron;       /* SdlMetron* : rendu render=… demandé et possible (widget_metron.h) */
     float        row_w;        /* hbox : largeur mesuree de la rangee (cadre a droite) */
     float        tail_h;       /* vbox : hauteur mesuree des freres QUI SUIVENT l'enfant
                                   extensible — il la leur laisse au lieu de tout prendre */

@@ -33,7 +33,7 @@ for t in $BACKENDS; do
         joues=$((joues + 1))
     else
         printf '%-10s ❌ %s\n' "$t" "${line:-échec}"
-        printf '%s\n' "$out" | grep -E 'ÉCART|BLOQUÉ|étalon:|rendu :' | sed 's/^/            /'
+        printf '%s\n' "$out" | grep -E 'ÉCART|BLOQUÉ|PLANTÉ|erreur :|étalon:|rendu :' | sed 's/^/            /'
         kos=$((kos + 1)); joues=$((joues + 1))
     fi
 done
